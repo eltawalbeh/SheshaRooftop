@@ -6,7 +6,7 @@ import {
   RotateCcw, Save, Trash2, PlusCircle, LayoutDashboard,
   Upload, Link2, X, Leaf, Star, Search, Copy, Check, Info,
   ExternalLink, LogOut, Lock, User, Eye, EyeOff, AlertCircle,
-  Edit2, Building2, UtensilsCrossed, ChevronDown, Shield,
+  Edit2, Building2, UtensilsCrossed, ChevronDown, ChevronUp, Shield,
   Phone, Plus, Menu as MenuIcon, CheckCircle, ImageOff,
   Globe, AlertTriangle, Wifi, WifiOff, Loader2,
   CheckCircle2, ServerCrash, RefreshCw,
@@ -685,6 +685,14 @@ function MenuTableSection({ draft, setDraft, text, lang }: {
     dragOver.current = null;
   }
 
+  function moveCategory(catIdx: number, dir: -1 | 1) {
+    const to = catIdx + dir;
+    if (to < 0 || to >= draft.menu.length) return;
+    const menu = [...draft.menu];
+    [menu[catIdx], menu[to]] = [menu[to], menu[catIdx]];
+    setDraft({ ...draft, menu });
+  }
+
   function saveCategory(catIdx: number, updated: MenuCategory) {
     const menu = draft.menu.map((c, ci) => ci !== catIdx ? c : updated);
     setDraft({ ...draft, menu });
@@ -857,24 +865,28 @@ function MenuTableSection({ draft, setDraft, text, lang }: {
         </div>
       ) : (
         draft.menu.map((cat, catIdx) => (
-          <div
-            key={cat.id}
-            className="border border-border bg-card overflow-x-auto"
-            draggable
-            onDragStart={e => onDragStart(e, catIdx)}
-            onDragEnter={() => onDragEnter(catIdx)}
-            onDragOver={e => e.preventDefault()}
-            onDrop={e => onDrop(e, catIdx)}
-          >
-            <div className="flex items-center justify-between border-b border-border px-2 py-2.5 bg-foreground/[0.03]">
+          <div key={cat.id} className="border border-border bg-card overflow-x-auto">
+            <div className="flex items-center justify-between border-b border-border px-2 py-1.5 bg-foreground/[0.03]">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="text-muted-foreground/40 cursor-grab active:cursor-grabbing px-1 shrink-0" title={text('اسحب لإعادة الترتيب', 'Drag to reorder')}>
-                  <svg width="12" height="18" viewBox="0 0 12 18" fill="currentColor" aria-hidden="true">
-                    <circle cx="3" cy="3" r="1.5"/><circle cx="9" cy="3" r="1.5"/>
-                    <circle cx="3" cy="9" r="1.5"/><circle cx="9" cy="9" r="1.5"/>
-                    <circle cx="3" cy="15" r="1.5"/><circle cx="9" cy="15" r="1.5"/>
-                  </svg>
-                </span>
+                {/* Up / Down reorder buttons */}
+                <div className="flex flex-col shrink-0">
+                  <button
+                    onClick={() => moveCategory(catIdx, -1)}
+                    disabled={catIdx === 0}
+                    className="flex items-center justify-center h-5 w-6 text-muted-foreground/50 hover:text-foreground transition disabled:opacity-20 disabled:cursor-not-allowed"
+                    aria-label={text('تحريك للأعلى', 'Move up')}
+                  >
+                    <ChevronUp size={13} />
+                  </button>
+                  <button
+                    onClick={() => moveCategory(catIdx, 1)}
+                    disabled={catIdx === draft.menu.length - 1}
+                    className="flex items-center justify-center h-5 w-6 text-muted-foreground/50 hover:text-foreground transition disabled:opacity-20 disabled:cursor-not-allowed"
+                    aria-label={text('تحريك للأسفل', 'Move down')}
+                  >
+                    <ChevronDown size={13} />
+                  </button>
+                </div>
                 <span className="text-xs font-black uppercase tracking-wider text-muted-foreground truncate">
                   {text(cat.title.ar, cat.title.en)}
                   <span className="ms-2 font-normal text-muted-foreground/60">{cat.items.length}</span>
