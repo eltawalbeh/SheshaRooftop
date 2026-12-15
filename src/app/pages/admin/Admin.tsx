@@ -18,7 +18,7 @@ import {
 } from '../../data/restaurantData';
 import {
   saveRestaurantData, saveSeoConfig, fetchSeoConfig,
-  saveThemeToApi, uploadMediaFile,
+  saveThemeToApi,
   getAdminToken,
   testServerConnection, type ConnectionStatus,
   type SeoConfig,
@@ -542,37 +542,6 @@ function BrandSection({ draft, setDraft, text }: {
   draft: RestaurantData; setDraft: (d: RestaurantData) => void;
   text: (ar: string, en: string) => string;
 }) {
-  const [videoUploading, setVideoUploading] = useState(false);
-  const [mobileImgUploading, setMobileImgUploading] = useState(false);
-  const [videoUploadError, setVideoUploadError] = useState('');
-  const [mobileImgUploadError, setMobileImgUploadError] = useState('');
-  const videoFileRef = useRef<HTMLInputElement>(null);
-  const mobileImgFileRef = useRef<HTMLInputElement>(null);
-
-  async function handleVideoUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setVideoUploading(true);
-    setVideoUploadError('');
-    const result = await uploadMediaFile(file);
-    setVideoUploading(false);
-    if ('error' in result) { setVideoUploadError(result.error); }
-    else { setDraft({ ...draft, heroVideoBg: result.url }); }
-    e.target.value = '';
-  }
-
-  async function handleMobileImgUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setMobileImgUploading(true);
-    setMobileImgUploadError('');
-    const result = await uploadMediaFile(file);
-    setMobileImgUploading(false);
-    if ('error' in result) { setMobileImgUploadError(result.error); }
-    else { setDraft({ ...draft, heroImageMobile: result.url }); }
-    e.target.value = '';
-  }
-
   return (
     <div className="grid gap-6 max-w-3xl">
       <Card title={text('هوية العلامة التجارية', 'Brand Identity')} subtitle={text('اسم المطعم والشعارات تظهر في كل الموقع', 'Restaurant name and taglines shown throughout the site')}>
@@ -590,106 +559,55 @@ function BrandSection({ draft, setDraft, text }: {
           <Field label="Instagram URL" value={draft.instagram} onChange={v => setDraft({ ...draft, instagram: v })} />
         </div>
       </Card>
-      <Card title={text('خلفية الجوال', 'Mobile Hero Background')} subtitle={text('فيديو أو صورة تظهر فقط على شاشات الجوال', 'Video or image shown only on mobile — falls back to the main hero image')}>
-        <div className="grid gap-6">
-          {/* Mobile video */}
+      <Card title={text('خلفية الجوال', 'Mobile Hero Background')} subtitle={text('رابط فيديو أو صورة تظهر فقط على الجوال', 'Video URL or image shown only on mobile — falls back to the main hero image')}>
+        <div className="grid gap-5">
+          {/* Mobile video URL */}
           <div>
-            <FieldLabel>{text('فيديو الخلفية (جوال)', 'Mobile Background Video')}</FieldLabel>
+            <FieldLabel>{text('رابط فيديو الخلفية (جوال)', 'Mobile Background Video URL')}</FieldLabel>
             <p className="mb-2 text-xs text-muted-foreground/70">
-              {text('MP4 موصى به، حجم أقصى ~10 ميغابايت. يظهر بدلاً من الصورة على الجوال.', 'MP4 recommended, max ~10 MB. Replaces the image on mobile.')}
+              {text('الصق رابط مباشر لملف MP4. يظهر بدلاً من الصورة على الجوال.', 'Paste a direct link to an MP4 file. Replaces the image on mobile.')}
             </p>
-            <div className="grid gap-2">
-              <input
-                type="url"
-                value={draft.heroVideoBg ?? ''}
-                placeholder="https://…"
-                onChange={e => setDraft({ ...draft, heroVideoBg: e.target.value })}
-                className="h-10 w-full border border-border bg-muted px-3 text-sm text-foreground outline-none focus:border-ring transition placeholder:text-muted-foreground/50"
+            <input
+              type="url"
+              value={draft.heroVideoBg ?? ''}
+              placeholder="https://example.com/video.mp4"
+              onChange={e => setDraft({ ...draft, heroVideoBg: e.target.value })}
+              className="h-10 w-full border border-border bg-muted px-3 text-sm text-foreground outline-none focus:border-ring transition placeholder:text-muted-foreground/50"
+            />
+            {draft.heroVideoBg && (
+              <video
+                key={draft.heroVideoBg}
+                src={draft.heroVideoBg}
+                controls muted
+                className="mt-2 h-40 w-full object-cover border border-border"
               />
-              <div className="flex flex-wrap gap-2">
-                <input ref={videoFileRef} type="file" accept="video/*" className="hidden" onChange={handleVideoUpload} />
-                <button
-                  type="button"
-                  onClick={() => videoFileRef.current?.click()}
-                  disabled={videoUploading}
-                  className="flex items-center gap-1.5 border border-border px-3 py-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition disabled:opacity-50"
-                >
-                  {videoUploading
-                    ? <><Loader2 size={12} className="animate-spin" /> {text('جارٍ الرفع…', 'Uploading…')}</>
-                    : <><Upload size={12} /> {text('رفع فيديو', 'Upload video')}</>
-                  }
-                </button>
-                {draft.heroVideoBg && (
-                  <button
-                    type="button"
-                    onClick={() => setDraft({ ...draft, heroVideoBg: '' })}
-                    className="flex items-center gap-1.5 border border-red-900/50 px-3 py-1.5 text-xs font-bold text-red-400 hover:bg-red-950/30 transition"
-                  >
-                    <X size={12} /> {text('إزالة', 'Remove')}
-                  </button>
-                )}
-              </div>
-              {videoUploadError && <Warn>{videoUploadError}</Warn>}
-              {draft.heroVideoBg && (
-                <video
-                  key={draft.heroVideoBg}
-                  src={draft.heroVideoBg}
-                  controls muted
-                  className="h-40 w-full object-cover border border-border"
-                />
-              )}
-            </div>
+            )}
           </div>
 
-          {/* Mobile image */}
+          {/* Mobile image URL */}
           <div>
-            <FieldLabel>{text('صورة الخلفية للجوال (اختياري)', 'Mobile Background Image (optional)')}</FieldLabel>
+            <FieldLabel>{text('رابط صورة الجوال (اختياري)', 'Mobile Background Image URL (optional)')}</FieldLabel>
             <p className="mb-2 text-xs text-muted-foreground/70">
-              {text('تظهر على الجوال عند عدم وجود فيديو. تعود إلى الصورة الرئيسية إذا لم تُحدد.', 'Used on mobile when no video is set. Falls back to the main hero image.')}
+              {text('تظهر على الجوال عند عدم وجود فيديو. تعود إلى الصورة الرئيسية إذا لم تُحدد.', 'Used on mobile when no video URL is set. Falls back to the main hero image.')}
             </p>
-            <div className="grid gap-2">
-              <input
-                type="url"
-                value={draft.heroImageMobile ?? ''}
-                placeholder="https://…"
-                onChange={e => setDraft({ ...draft, heroImageMobile: e.target.value })}
-                className="h-10 w-full border border-border bg-muted px-3 text-sm text-foreground outline-none focus:border-ring transition placeholder:text-muted-foreground/50"
+            <input
+              type="url"
+              value={draft.heroImageMobile ?? ''}
+              placeholder="https://…"
+              onChange={e => setDraft({ ...draft, heroImageMobile: e.target.value })}
+              className="h-10 w-full border border-border bg-muted px-3 text-sm text-foreground outline-none focus:border-ring transition placeholder:text-muted-foreground/50"
+            />
+            {draft.heroImageMobile && (
+              <img
+                src={draft.heroImageMobile}
+                alt="mobile background preview"
+                className="mt-2 h-28 w-full object-cover border border-border"
+                onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
               />
-              <div className="flex flex-wrap gap-2">
-                <input ref={mobileImgFileRef} type="file" accept="image/*" className="hidden" onChange={handleMobileImgUpload} />
-                <button
-                  type="button"
-                  onClick={() => mobileImgFileRef.current?.click()}
-                  disabled={mobileImgUploading}
-                  className="flex items-center gap-1.5 border border-border px-3 py-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition disabled:opacity-50"
-                >
-                  {mobileImgUploading
-                    ? <><Loader2 size={12} className="animate-spin" /> {text('جارٍ الرفع…', 'Uploading…')}</>
-                    : <><Upload size={12} /> {text('رفع صورة', 'Upload image')}</>
-                  }
-                </button>
-                {draft.heroImageMobile && (
-                  <button
-                    type="button"
-                    onClick={() => setDraft({ ...draft, heroImageMobile: '' })}
-                    className="flex items-center gap-1.5 border border-red-900/50 px-3 py-1.5 text-xs font-bold text-red-400 hover:bg-red-950/30 transition"
-                  >
-                    <X size={12} /> {text('إزالة', 'Remove')}
-                  </button>
-                )}
-              </div>
-              {mobileImgUploadError && <Warn>{mobileImgUploadError}</Warn>}
-              {draft.heroImageMobile && (
-                <img
-                  src={draft.heroImageMobile}
-                  alt="mobile background preview"
-                  className="h-28 w-full object-cover border border-border"
-                  onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
-                />
-              )}
-            </div>
+            )}
           </div>
         </div>
+
       </Card>
     </div>
   );
