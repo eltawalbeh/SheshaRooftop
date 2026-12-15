@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { Search, X } from 'lucide-react';
+import { LayoutGrid, List, Search, X } from 'lucide-react';
 import { MenuCard } from '../components/MenuCard';
 import { useRestaurant } from '../context/RestaurantContext';
 import { SeoHead } from '../components/SeoHead';
@@ -15,6 +15,7 @@ export function Menu() {
   const [active, setActive] = useState(hashId || (data.menu[0]?.id ?? ''));
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<'card' | 'list'>('card');
 
   // When the page loads with a hash in the URL, scroll to that section
   useEffect(() => {
@@ -152,13 +153,29 @@ export function Menu() {
                     </button>
                   ))}
                 </div>
-                <button
-                  onClick={() => setSearchOpen(true)}
-                  className="shrink-0 border-s border-border px-4 text-muted-foreground hover:text-foreground transition"
-                  aria-label={text('بحث في القائمة', 'Search menu')}
-                >
-                  <Search size={17} />
-                </button>
+                <div className="flex shrink-0 items-stretch border-s border-border">
+                  <button
+                    onClick={() => setViewMode('card')}
+                    className={`px-3 transition ${viewMode === 'card' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                    aria-label={text('عرض بطاقات', 'Card view')}
+                  >
+                    <LayoutGrid size={15} />
+                  </button>
+                  <button
+                    onClick={() => setViewMode('list')}
+                    className={`px-3 transition border-s border-border ${viewMode === 'list' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                    aria-label={text('عرض قائمة', 'List view')}
+                  >
+                    <List size={15} />
+                  </button>
+                  <button
+                    onClick={() => setSearchOpen(true)}
+                    className="border-s border-border px-4 text-muted-foreground hover:text-foreground transition"
+                    aria-label={text('بحث في القائمة', 'Search menu')}
+                  >
+                    <Search size={17} />
+                  </button>
+                </div>
               </>
             )}
           </div>
@@ -185,9 +202,19 @@ export function Menu() {
                   {category.items.length} {lang === 'ar' ? 'أصناف' : 'items'}
                 </span>
               </div>
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {category.items.map((item) => <MenuCard key={item.id} item={item} />)}
-              </div>
+              {viewMode === 'card' ? (
+                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                  {category.items.map((item) => (
+                    <MenuCard key={item.id} item={item} variant="card" />
+                  ))}
+                </div>
+              ) : (
+                <div className="border border-border bg-card px-4">
+                  {category.items.map((item) => (
+                    <MenuCard key={item.id} item={item} variant="list" />
+                  ))}
+                </div>
+              )}
             </section>
           ))}
         </div>

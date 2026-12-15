@@ -602,6 +602,42 @@ function MenuTableSection({ draft, setDraft, text, lang }: {
 }) {
   const [filter, setFilter] = useState('');
   const [editTarget, setEditTarget] = useState<FlatItem | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+
+  function toggleSelect(id: string) {
+    setSelected(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleSelectCategory(catIdx: number) {
+    const ids = draft.menu[catIdx].items.map(i => i.id);
+    const allChosen = ids.every(id => selected.has(id));
+    setSelected(prev => {
+      const next = new Set(prev);
+      if (allChosen) ids.forEach(id => next.delete(id));
+      else ids.forEach(id => next.add(id));
+      return next;
+    });
+  }
+
+  function selectAll() {
+    const ids = draft.menu.flatMap(c => c.items.map(i => i.id));
+    setSelected(new Set(ids));
+  }
+
+  function clearSelection() { setSelected(new Set()); }
+
+  function deleteSelected() {
+    const menu = draft.menu.map(cat => ({
+      ...cat,
+      items: cat.items.filter(item => !selected.has(item.id)),
+    }));
+    setDraft({ ...draft, menu });
+    setSelected(new Set());
+  }
 
   function toggleFeatured(catIdx: number, itemIdx: number) {
     const menu = draft.menu.map((c, ci) =>
@@ -649,7 +685,16 @@ function MenuTableSection({ draft, setDraft, text, lang }: {
     : [];
 
   const TableRow = ({ item, catIdx, itemIdx, catTitle }: FlatItem) => (
-    <tr className="border-b border-border/50 last:border-0 hover:bg-foreground/[0.02] transition group">
+    <tr className={`border-b border-border/50 last:border-0 transition group ${selected.has(item.id) ? 'bg-primary/5' : 'hover:bg-foreground/[0.02]'}`}>
+      <td className="ps-4 py-3 w-8">
+        <input
+          type="checkbox"
+          checked={selected.has(item.id)}
+          onChange={() => toggleSelect(item.id)}
+          className="h-3.5 w-3.5 cursor-pointer accent-primary"
+          aria-label={text('تحديد', 'Select')}
+        />
+      </td>
       <td className="px-4 py-3 w-12">
         {item.image
           ? <img src={item.image} alt="" className="h-10 w-10 object-cover border border-border"
@@ -695,25 +740,42 @@ function MenuTableSection({ draft, setDraft, text, lang }: {
     </tr>
   );
 
-  const TableHead = () => (
-    <thead>
-      <tr className="border-b border-border text-[10px] uppercase tracking-wider text-muted-foreground">
-        <th className="px-4 py-2.5 text-start w-12">{text('صورة', 'Img')}</th>
-        <th className="px-4 py-2.5 text-start">{text('الصنف', 'Item')}</th>
-        <th className="px-4 py-2.5 text-start hidden md:table-cell">{text('الفئة', 'Category')}</th>
-        <th className="px-4 py-2.5 text-end">{text('السعر', 'Price')}</th>
-        <th className="px-4 py-2.5 text-center"><Star size={11} className="mx-auto" /></th>
-        <th className="px-4 py-2.5 text-center"><Leaf size={11} className="mx-auto" /></th>
-        <th className="px-4 py-2.5 text-end">{text('إجراءات', 'Actions')}</th>
-      </tr>
-    </thead>
-  );
+  const TableHead = ({ catIdx }: { catIdx?: number }) => {
+    const catItems = catIdx !== undefined ? draft.menu[catIdx]?.items ?? [] : [];
+    const catIds = catItems.map(i => i.id);
+    const allCatSelected = catIds.length > 0 && catIds.every(id => selected.has(id));
+    const someCatSelected = catIds.some(id => selected.has(id));
+    return (
+      <thead>
+        <tr className="border-b border-border text-[10px] uppercase tracking-wider text-muted-foreground">
+          <th className="ps-4 py-2.5 w-8 text-start">
+            {catIdx !== undefined ? (
+              <input
+                type="checkbox"
+                checked={allCatSelected}
+                onChange={() => toggleSelectCategory(catIdx)}
+                className="h-3.5 w-3.5 cursor-pointer accent-primary"
+                aria-label={text('تحديد الفئة', 'Select category')}
+              />
+            ) : null}
+          </th>
+          <th className="px-4 py-2.5 text-start w-12">{text('صورة', 'Img')}</th>
+          <th className="px-4 py-2.5 text-start">{text('الصنف', 'Item')}</th>
+          <th className="px-4 py-2.5 text-start hidden md:table-cell">{text('الفئة', 'Category')}</th>
+          <th className="px-4 py-2.5 text-end">{text('السعر', 'Price')}</th>
+          <th className="px-4 py-2.5 text-center"><Star size={11} className="mx-auto" /></th>
+          <th className="px-4 py-2.5 text-center"><Leaf size={11} className="mx-auto" /></th>
+          <th className="px-4 py-2.5 text-end">{text('إجراءات', 'Actions')}</th>
+        </tr>
+      </thead>
+    );
+  };
 
   return (
     <div className="grid gap-4">
       {/* Toolbar */}
-      <div className="flex items-center gap-3">
-        <div className="relative flex-1 min-w-0 max-w-sm">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative min-w-0 max-w-sm flex-1">
           <Search size={13} className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input value={filter} onChange={e => setFilter(e.target.value)} placeholder={text('بحث في الأصناف…', 'Search items…')}
             className="h-9 w-full border border-border bg-card ps-8 pe-8 text-sm text-foreground outline-none focus:border-white/25 transition placeholder:text-muted-foreground/50" />
@@ -726,6 +788,26 @@ function MenuTableSection({ draft, setDraft, text, lang }: {
         <span className="text-xs text-muted-foreground shrink-0">
           {filter ? text(`${filtered.length} نتيجة`, `${filtered.length} result${filtered.length !== 1 ? 's' : ''}`) : text(`${allItems.length} صنف`, `${allItems.length} item${allItems.length !== 1 ? 's' : ''}`)}
         </span>
+        {/* Select all / clear */}
+        {!filter && allItems.length > 0 && selected.size === 0 && (
+          <button onClick={selectAll} className="text-xs font-bold text-muted-foreground hover:text-foreground transition underline shrink-0">
+            {text('تحديد الكل', 'Select all')}
+          </button>
+        )}
+        {selected.size > 0 && (
+          <>
+            <span className="text-xs font-bold text-foreground shrink-0">
+              {text(`${selected.size} محدد`, `${selected.size} selected`)}
+            </span>
+            <button onClick={clearSelection} className="text-xs font-bold text-muted-foreground hover:text-foreground transition underline shrink-0">
+              {text('إلغاء التحديد', 'Clear')}
+            </button>
+            <button onClick={deleteSelected}
+              className="inline-flex items-center gap-1.5 border border-red-900/60 bg-red-950/30 px-3 py-1.5 text-xs font-black text-red-400 hover:bg-red-950/60 transition shrink-0">
+              <Trash2 size={12} /> {text(`حذف ${selected.size} صنف`, `Delete ${selected.size} item${selected.size !== 1 ? 's' : ''}`)}
+            </button>
+          </>
+        )}
       </div>
 
       {/* Search results */}
@@ -763,7 +845,7 @@ function MenuTableSection({ draft, setDraft, text, lang }: {
               <p className="px-4 py-5 text-center text-xs text-muted-foreground/60">{text('لا توجد أصناف في هذه الفئة', 'No items in this category')}</p>
             ) : (
               <table className="w-full text-sm">
-                <TableHead />
+                <TableHead catIdx={catIdx} />
                 <tbody>
                   {cat.items.map((item, itemIdx) => (
                     <TableRow key={item.id} item={item} catIdx={catIdx} itemIdx={itemIdx} catTitle={text(cat.title.ar, cat.title.en)} />
