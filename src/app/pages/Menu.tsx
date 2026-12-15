@@ -34,7 +34,7 @@ export function Menu() {
           {text('يرجى إعلامنا بأي نوع من الحساسية', 'Please inform us about any allergies')}
         </p>
         <h1
-          className="mt-3 text-5xl font-black text-white"
+          className="mt-3 text-3xl font-black text-white md:text-5xl"
           style={{ fontFamily: "'Scheherazade New', serif", fontWeight: 700 }}
         >
           {text('القائمة', 'Menu')}

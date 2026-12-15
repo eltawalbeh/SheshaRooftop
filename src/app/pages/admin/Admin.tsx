@@ -660,7 +660,7 @@ function MenuTableSection({ draft, setDraft, text, lang }: {
 
       {/* Search results */}
       {filter ? (
-        <div className="border border-white/10 bg-[#141414] overflow-hidden">
+        <div className="border border-white/10 bg-[#141414] overflow-x-auto">
           <table className="w-full text-sm">
             <TableHead />
             <tbody>
@@ -678,7 +678,7 @@ function MenuTableSection({ draft, setDraft, text, lang }: {
         </div>
       ) : (
         draft.menu.map((cat, catIdx) => (
-          <div key={cat.id} className="border border-white/10 bg-[#141414] overflow-hidden">
+          <div key={cat.id} className="border border-white/10 bg-[#141414] overflow-x-auto">
             <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5 bg-white/[0.03]">
               <span className="text-xs font-black uppercase tracking-wider text-neutral-400">
                 {text(cat.title.ar, cat.title.en)}

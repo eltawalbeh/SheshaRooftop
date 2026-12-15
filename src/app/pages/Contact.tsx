@@ -10,7 +10,7 @@ export function Contact() {
     <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 md:grid-cols-[1fr_1.2fr] md:px-8">
       <section>
         <p className="text-sm font-bold text-neutral-500 uppercase tracking-widest">{text('تواصل معنا', 'Contact Us')}</p>
-        <h1 className="mt-2 text-5xl font-black text-white">{text('احجز طاولتك أو اسألنا عن المنيو', 'Book a table or ask about the menu')}</h1>
+        <h1 className="mt-2 text-3xl font-black text-white md:text-5xl">{text('احجز طاولتك أو اسألنا عن المنيو', 'Book a table or ask about the menu')}</h1>
         <p className="mt-5 text-lg leading-8 text-neutral-400">{text('المطعم فرع واحد، لذلك أي رسالة تصل مباشرة لفريق الحجز.', 'The restaurant has one branch, so every message goes directly to the reservations team.')}</p>
         <div className="mt-8 grid gap-4">
           <Info icon={<MapPin />} label={text('العنوان', 'Address')} value={text(data.address.ar, data.address.en)} />

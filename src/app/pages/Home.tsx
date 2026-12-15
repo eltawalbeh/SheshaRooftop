@@ -18,7 +18,7 @@ export function Home() {
               {text(data.tagline.ar, data.tagline.en)}
             </p>
             <h1
-              className="text-5xl leading-tight md:text-7xl text-white"
+              className="text-3xl leading-tight sm:text-5xl md:text-7xl text-white"
               style={{ fontFamily: "'Scheherazade New', serif", fontWeight: 700 }}
             >
               {text(data.heroTitle.ar, data.heroTitle.en)}
@@ -51,7 +51,7 @@ export function Home() {
         <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
             <p className="text-sm font-bold text-neutral-500 uppercase tracking-widest">{text('اختيارات الشيف', "Chef's Picks")}</p>
-            <h2 className="mt-2 text-4xl font-black text-white">{text('أطباق مميزة من قائمتنا', 'Featured dishes from our menu')}</h2>
+            <h2 className="mt-2 text-2xl font-black text-white md:text-4xl">{text('أطباق مميزة من قائمتنا', 'Featured dishes from our menu')}</h2>
           </div>
           <Link to="/menu" className="font-bold text-white border-b border-white pb-0.5 hover:text-neutral-300 transition">{text('كل القائمة', 'Full menu')}</Link>
         </div>
@@ -64,7 +64,7 @@ export function Home() {
         <div className="mx-auto grid max-w-7xl gap-10 md:grid-cols-2 md:items-center">
           <div>
             <p className="text-sm font-bold text-neutral-500 uppercase tracking-widest">{text(data.storyTitle.ar, data.storyTitle.en)}</p>
-            <h2 className="mt-2 text-4xl font-black text-white">{text('مطعم واحد، تجربة واضحة', 'One restaurant, one clear experience')}</h2>
+            <h2 className="mt-2 text-2xl font-black text-white md:text-4xl">{text('مطعم واحد، تجربة واضحة', 'One restaurant, one clear experience')}</h2>
             <p className="mt-5 text-lg leading-9 text-neutral-400">{text(data.story.ar, data.story.en)}</p>
             <Link to="/about" className="mt-7 inline-block bg-white px-6 py-3 font-bold text-black hover:bg-neutral-200 transition">
               {text('اقرأ قصتنا', 'Read our story')}
@@ -72,7 +72,7 @@ export function Home() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             {data.gallery.map((image, index) => (
-              <img key={image} src={image} alt="" className={`h-56 w-full object-cover ${index === 1 ? 'mt-8' : ''}`} />
+              <img key={image} src={image} alt="" className={`h-40 w-full object-cover md:h-56 ${index === 1 ? 'mt-6 md:mt-8' : ''}`} />
             ))}
           </div>
         </div>
