@@ -1,46 +1,57 @@
-import React from 'react';
-import { RouterProvider } from 'react-router';
-import { router } from './routes';
+import referenceMenuMobile from "../imports/image-1.png";
+import referenceHeroDesktop from "../imports/image-2.png";
 
-class ErrorBoundary extends React.Component<
-  { children: React.ReactNode },
-  { hasError: boolean; error: Error | null }
-> {
-  constructor(props: { children: React.ReactNode }) {
-    super(props);
-    this.state = { hasError: false, error: null };
-  }
+const desktopLinks = ["UAE", "LEBANON", "EGYPT", "STORY", "FEEDBACK", "RESERVATIONS", "CAREERS", "GET IN TOUCH", "AL BEIRUTI FRANCHISE"];
 
-  static getDerivedStateFromError(error: Error) {
-    return { hasError: true, error };
-  }
+function DesktopExactTheme() {
+  return (
+    <main className="min-h-screen bg-black text-white">
+      <section className="relative h-screen min-h-[720px] overflow-hidden bg-black">
+        <img
+          src={referenceHeroDesktop}
+          alt="Al Beiruti dark hero reference"
+          className="absolute inset-0 h-full w-full object-cover opacity-100"
+        />
+        <div className="absolute inset-0 bg-black/0" />
 
-  render() {
-    if (this.state.hasError) {
-      return (
-        <div className="flex min-h-screen flex-col items-center justify-center bg-[#F7F0E6] p-8 text-center">
-          <div className="max-w-md">
-            <div className="mb-4 text-6xl font-black text-[#7B1F19]">!</div>
-            <h1 className="mb-2 text-2xl font-bold text-[#241B14]">Something went wrong</h1>
-            <p className="mb-6 text-sm text-[#6F5844]">{this.state.error?.message}</p>
-            <button
-              onClick={() => { this.setState({ hasError: false, error: null }); window.location.reload(); }}
-              className="rounded-full bg-[#7B1F19] px-6 py-3 font-semibold text-white"
-            >
-              Reload Page
-            </button>
+        <nav className="absolute bottom-0 left-0 right-0 z-10 border-t border-white/15 bg-black">
+          <div className="mx-auto flex h-[44px] max-w-[1120px] items-center justify-center gap-8 px-6 text-[12px] font-black uppercase tracking-[-0.02em] text-white">
+            {desktopLinks.map((link) => (
+              <a key={link} href="#" className="whitespace-nowrap leading-none text-white hover:text-white/70">
+                {link}
+              </a>
+            ))}
           </div>
-        </div>
-      );
-    }
-    return this.props.children;
-  }
+        </nav>
+      </section>
+    </main>
+  );
+}
+
+function MobileExactTheme() {
+  return (
+    <main className="min-h-screen bg-black text-white" dir="rtl">
+      <div className="mx-auto min-h-screen w-full max-w-[390px] bg-black">
+        <img
+          src={referenceMenuMobile}
+          alt="Al Beiruti mobile menu reference"
+          className="block h-auto w-full select-none"
+          draggable={false}
+        />
+      </div>
+    </main>
+  );
 }
 
 export default function App() {
   return (
-    <ErrorBoundary>
-      <RouterProvider router={router} />
-    </ErrorBoundary>
+    <>
+      <div className="hidden md:block">
+        <DesktopExactTheme />
+      </div>
+      <div className="block md:hidden">
+        <MobileExactTheme />
+      </div>
+    </>
   );
 }
