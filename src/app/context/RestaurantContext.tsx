@@ -11,7 +11,7 @@ type RestaurantContextValue = {
   text: (ar: string, en: string) => string;
 };
 
-const STORAGE_KEY = 'shesha_restaurant_data_v1';
+const STORAGE_KEY = 'shesha_restaurant_data_v2';
 const LANG_KEY = 'shesha_restaurant_lang';
 
 const RestaurantContext = createContext<RestaurantContextValue>({
