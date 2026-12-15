@@ -12,7 +12,7 @@ export function Menu() {
 
   // Read the hash from the URL on first load (e.g. /menu#grills → 'grills')
   const hashId = location.hash.replace('#', '');
-  const [active, setActive] = useState(hashId || data.menu[0]?.id ?? '');
+  const [active, setActive] = useState(hashId || (data.menu[0]?.id ?? ''));
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
 
