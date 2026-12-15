@@ -1,6 +1,6 @@
 import { Link, NavLink, useLocation } from 'react-router';
 import { Menu as MenuIcon, Search, X } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRestaurant } from '../context/RestaurantContext';
 import { ThemeLogo } from './ThemeLogo';
 
@@ -14,8 +14,18 @@ const navItems = [
 export function SiteHeader() {
   const { text, lang, setLang } = useRestaurant();
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
   const isMenuPage = location.pathname === '/menu';
+  const isHomePage = location.pathname === '/';
+
+  useEffect(() => {
+    if (!isHomePage) { setScrolled(false); return; }
+    const onScroll = () => setScrolled(window.scrollY > 10);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [isHomePage]);
 
   const nav = (
     <nav className="flex flex-col gap-2 md:flex-row md:items-center md:gap-1">
@@ -39,7 +49,11 @@ export function SiteHeader() {
   );
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-background/90 backdrop-blur-xl">
+    <header className={`sticky top-0 z-50 border-b transition-colors duration-300 ${
+      isHomePage && !scrolled && !open
+        ? 'border-transparent bg-transparent backdrop-blur-none md:border-border md:bg-background/90 md:backdrop-blur-xl'
+        : 'border-border bg-background/90 backdrop-blur-xl'
+    }`}>
       <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between px-4 md:px-8">
         <Link to="/" className="flex items-center">
           <ThemeLogo height={44} />
@@ -59,13 +73,13 @@ export function SiteHeader() {
           {isMenuPage && (
             <button
               onClick={() => window.dispatchEvent(new CustomEvent('menu-search-open'))}
-              className="text-foreground p-1"
+              className={`p-1 transition-colors ${isHomePage && !scrolled && !open ? 'text-white' : 'text-foreground'}`}
               aria-label={text('بحث في القائمة', 'Search menu')}
             >
               <Search size={20} />
             </button>
           )}
-          <button onClick={() => setOpen((v) => !v)} className="text-foreground p-1" aria-label="Toggle menu">
+          <button onClick={() => setOpen((v) => !v)} className={`p-1 transition-colors ${isHomePage && !scrolled && !open ? 'text-white' : 'text-foreground'}`} aria-label="Toggle menu">
             {open ? <X size={24} /> : <MenuIcon size={24} />}
           </button>
         </div>
