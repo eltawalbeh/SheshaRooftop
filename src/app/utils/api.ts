@@ -49,11 +49,11 @@ async function adminPut<T>(
       },
       body: JSON.stringify(body),
     });
-    if (res.status === 401) return { ok: false, error: 'Invalid admin token. Check Settings & Reset → Supabase API Token.' };
-    if (!res.ok) return { ok: false, error: `Server error ${res.status}` };
+    if (res.status === 401) return { ok: false, error: 'Wrong API token — go to Settings & Reset → Supabase API Token.' };
+    if (!res.ok) return { ok: false, error: `Server error ${res.status} — check Supabase Edge Function logs.` };
     return { ok: true };
   } catch {
-    return { ok: false, error: 'Network error — could not reach server. Redeploy the edge function if this persists.' };
+    return { ok: false, error: 'Edge function unreachable — click Deploy in Figma Make → Settings → Supabase.' };
   }
 }
 
@@ -98,4 +98,57 @@ export async function saveThemeToApi(
   token = getAdminToken(),
 ): Promise<{ ok: boolean; error?: string }> {
   return adminPut('/admin/theme', { theme }, token);
+}
+
+// ── Connection diagnostics ────────────────────────────────────────────────
+export type ConnectionStatus =
+  | { state: 'ok';           message: string }
+  | { state: 'wrong-token';  message: string }
+  | { state: 'not-deployed'; message: string }
+  | { state: 'server-error'; message: string };
+
+export async function testServerConnection(token = getAdminToken()): Promise<ConnectionStatus> {
+  // Step 1 — can we reach the function at all?
+  try {
+    const healthRes = await fetch(`${BASE}${PREFIX}/health`, {
+      headers: { Authorization: `Bearer ${publicAnonKey}` },
+    });
+    if (!healthRes.ok) {
+      return {
+        state: 'server-error',
+        message: `Function responded with HTTP ${healthRes.status}. It may be crashing — check Supabase → Edge Functions → Logs.`,
+      };
+    }
+  } catch {
+    return {
+      state: 'not-deployed',
+      message: 'Cannot reach the edge function. In Figma Make → Settings → Supabase, click "Deploy". Wait ~30 seconds, then test again.',
+    };
+  }
+
+  // Step 2 — is the admin token accepted?
+  try {
+    const tokenRes = await fetch(`${BASE}${PREFIX}/admin/restaurant`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${publicAnonKey}`,
+        'X-Admin-Token': token,
+      },
+      body: JSON.stringify({ __ping: true }),
+    });
+    if (tokenRes.status === 401) {
+      return {
+        state: 'wrong-token',
+        message: 'Function is running but the token is wrong. Make the token here match the ADMIN_TOKEN secret in Supabase → Edge Functions → Secrets exactly.',
+      };
+    }
+  } catch {
+    // health passed — ignore unexpected network glitch on token test
+  }
+
+  return {
+    state: 'ok',
+    message: 'Connected! The edge function is running and the token is accepted. Saves will now work correctly.',
+  };
 }

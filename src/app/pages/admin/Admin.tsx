@@ -8,7 +8,8 @@ import {
   ExternalLink, LogOut, Lock, User, Eye, EyeOff, AlertCircle,
   Edit2, Building2, UtensilsCrossed, ChevronDown, Shield,
   Phone, Plus, Menu as MenuIcon, CheckCircle, ImageOff,
-  Globe, AlertTriangle, Wifi, WifiOff, KeyRound,
+  Globe, AlertTriangle, Wifi, WifiOff, KeyRound, Loader2,
+  XCircle, CheckCircle2, ServerCrash, RefreshCw,
 } from 'lucide-react';
 import { RestaurantProvider, useRestaurant } from '../../context/RestaurantContext';
 import {
@@ -19,6 +20,7 @@ import {
   saveRestaurantData, saveSeoConfig, fetchSeoConfig,
   saveThemeToApi,
   getAdminToken, setAdminToken,
+  testServerConnection, type ConnectionStatus,
   type SeoConfig,
 } from '../../utils/api';
 
@@ -335,8 +337,8 @@ function Dashboard({ user, onLogout }: { user: AuthUser; onLogout: () => void })
           </div>
           <div className="flex items-center gap-3 shrink-0">
             {saveError && saveState === 'idle' && (
-              <span className="hidden sm:flex items-center gap-1.5 text-xs font-bold text-red-400 max-w-[200px] truncate" title={saveError}>
-                <WifiOff size={13} /> {saveError}
+              <span className="hidden sm:flex items-center gap-1.5 text-xs font-bold text-red-400 max-w-xs" title={saveError}>
+                <WifiOff size={13} className="shrink-0" /> <span className="line-clamp-2">{saveError}</span>
               </span>
             )}
             {isDirty && saveState === 'idle' && !saveError && (
@@ -1242,6 +1244,8 @@ function SystemSection({ onReset }: { onReset: () => void }) {
   const [apiToken, setApiToken] = useState(getAdminToken);
   const [tokenSaved, setTokenSaved] = useState(false);
   const [tokenVisible, setTokenVisible] = useState(false);
+  const [connStatus, setConnStatus] = useState<ConnectionStatus | null>(null);
+  const [connTesting, setConnTesting] = useState(false);
 
   function switchTheme(t: SiteTheme) {
     setTheme(t);
@@ -1255,7 +1259,16 @@ function SystemSection({ onReset }: { onReset: () => void }) {
   function saveToken() {
     setAdminToken(apiToken.trim());
     setTokenSaved(true);
+    setConnStatus(null);
     setTimeout(() => setTokenSaved(false), 2000);
+  }
+
+  async function runConnectionTest() {
+    setConnTesting(true);
+    setConnStatus(null);
+    const result = await testServerConnection(apiToken.trim() || getAdminToken());
+    setConnStatus(result);
+    setConnTesting(false);
   }
 
   return (
@@ -1369,6 +1382,67 @@ function SystemSection({ onReset }: { onReset: () => void }) {
         <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground/60">
           <Info size={11} /> Stored in browser localStorage. Set the matching secret in Supabase → Edge Functions → Secrets.
         </p>
+      </section>
+
+      {/* Connection Diagnostics */}
+      <section className="border border-border bg-card p-5">
+        <div className="mb-4 flex items-center gap-2">
+          <RefreshCw size={16} className="text-muted-foreground" />
+          <div>
+            <h2 className="font-black text-foreground">Connection Test</h2>
+            <p className="text-xs text-muted-foreground mt-0.5">Diagnose exactly why saves are failing</p>
+          </div>
+        </div>
+
+        <button
+          onClick={runConnectionTest}
+          disabled={connTesting}
+          className="inline-flex items-center gap-2 border border-border bg-background px-4 py-2.5 text-sm font-bold text-foreground hover:bg-foreground/5 transition disabled:opacity-50"
+        >
+          {connTesting ? <><Loader2 size={14} className="animate-spin" /> Testing…</> : <><RefreshCw size={14} /> Test Connection</>}
+        </button>
+
+        {connStatus && (
+          <div className={`mt-4 flex items-start gap-3 rounded-none border p-4 ${
+            connStatus.state === 'ok'
+              ? 'border-emerald-800/40 bg-emerald-950/20 text-emerald-300'
+              : connStatus.state === 'wrong-token'
+              ? 'border-amber-800/40 bg-amber-950/20 text-amber-300'
+              : 'border-red-800/40 bg-red-950/20 text-red-300'
+          }`}>
+            {connStatus.state === 'ok'
+              ? <CheckCircle2 size={18} className="shrink-0 mt-0.5" />
+              : connStatus.state === 'wrong-token'
+              ? <AlertTriangle size={18} className="shrink-0 mt-0.5" />
+              : <ServerCrash size={18} className="shrink-0 mt-0.5" />}
+            <div>
+              <p className="text-sm font-bold mb-1">
+                {connStatus.state === 'ok' && 'All good — Supabase is connected'}
+                {connStatus.state === 'wrong-token' && 'Function running — wrong token'}
+                {connStatus.state === 'not-deployed' && 'Edge function not deployed'}
+                {connStatus.state === 'server-error' && 'Function error'}
+              </p>
+              <p className="text-xs leading-relaxed opacity-90">{connStatus.message}</p>
+              {connStatus.state === 'not-deployed' && (
+                <ol className="mt-3 text-xs space-y-1 opacity-90 list-decimal list-inside">
+                  <li>In Figma Make, click the <strong>gear icon ⚙ (Settings)</strong> at the top</li>
+                  <li>Go to <strong>Integrations → Supabase</strong></li>
+                  <li>Click the <strong>"Deploy"</strong> button next to your project</li>
+                  <li>Wait ~30 seconds, then click <strong>Test Connection</strong> again</li>
+                </ol>
+              )}
+              {connStatus.state === 'wrong-token' && (
+                <ol className="mt-3 text-xs space-y-1 opacity-90 list-decimal list-inside">
+                  <li>Go to your <strong>Supabase dashboard</strong></li>
+                  <li>Open <strong>Edge Functions → Secrets</strong></li>
+                  <li>Find or create the secret named <code className="font-mono bg-black/20 px-1">ADMIN_TOKEN</code></li>
+                  <li>Copy its value exactly and paste it in the <strong>Supabase API Token</strong> field above, then click <strong>Apply</strong></li>
+                  <li>Click <strong>Test Connection</strong> again to verify</li>
+                </ol>
+              )}
+            </div>
+          </div>
+        )}
       </section>
 
       <Card title="Admin Users" subtitle="Defined in Admin.tsx — change passwords before deploying">
