@@ -1,14 +1,14 @@
-import { projectId, publicAnonKey } from '../../../utils/supabase/info';
+import { dbGet, dbSet } from './supabase-db';
 import type { RestaurantData } from '../data/restaurantData';
 
-// ── Config ────────────────────────────────────────────────────────────────
-const BASE   = `https://${projectId}.supabase.co/functions/v1`;
-const PREFIX = '/make-server-cf64f9a2';
+// ── Keys in kv_store ──────────────────────────────────────────────────────
+const DATA_KEY  = 'restaurant:data';
+const SEO_KEY   = 'restaurant:seo';
+const THEME_KEY = 'restaurant:theme';
 
-// Admin token — must match the ADMIN_TOKEN Supabase secret on the server.
-export const ADMIN_TOKEN_KEY    = 'shesha_admin_token_v1';
+// ── Admin token (kept for backward-compat, no longer used for auth) ───────
+export const ADMIN_TOKEN_KEY     = 'shesha_admin_token_v1';
 export const DEFAULT_ADMIN_TOKEN = 'change-me';
-
 export function getAdminToken(): string {
   return localStorage.getItem(ADMIN_TOKEN_KEY) || DEFAULT_ADMIN_TOKEN;
 }
@@ -16,57 +16,40 @@ export function setAdminToken(token: string) {
   localStorage.setItem(ADMIN_TOKEN_KEY, token);
 }
 
-// ── HTTP helpers ──────────────────────────────────────────────────────────
-const publicHeaders = {
-  'Authorization': `Bearer ${publicAnonKey}`,
-};
-
-async function apiGet<T>(path: string): Promise<T | null> {
+// ── Helpers ───────────────────────────────────────────────────────────────
+async function safeGet<T>(key: string): Promise<T | null> {
   try {
-    const res = await fetch(`${BASE}${PREFIX}${path}`, {
-      headers: publicHeaders,
-    });
-    if (!res.ok) return null;
-    const json = await res.json();
-    return json.data ?? null;
+    const raw = await dbGet(key);
+    if (!raw) return null;
+    return (typeof raw === 'string' ? JSON.parse(raw) : raw) as T;
   } catch {
     return null;
   }
 }
 
-async function adminPut<T>(
-  path: string,
-  body: T,
-  token: string,
-): Promise<{ ok: boolean; error?: string }> {
+async function safeSet(key: string, value: any): Promise<{ ok: boolean; error?: string }> {
   try {
-    const res = await fetch(`${BASE}${PREFIX}${path}`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${publicAnonKey}`,
-        'X-Admin-Token': token,
-      },
-      body: JSON.stringify(body),
-    });
-    if (res.status === 401) return { ok: false, error: 'Wrong API token — go to Settings & Reset → Supabase API Token.' };
-    if (!res.ok) return { ok: false, error: `Server error ${res.status} — check Supabase Edge Function logs.` };
+    await dbSet(key, value);
     return { ok: true };
-  } catch {
-    return { ok: false, error: 'Edge function unreachable — click Deploy in Figma Make → Settings → Supabase.' };
+  } catch (e: any) {
+    const msg: string = e?.message ?? String(e);
+    if (msg.includes('permission') || msg.includes('policy') || msg.includes('rls') || msg.includes('42501')) {
+      return { ok: false, error: 'Permission denied — enable anon access on the kv_store table in Supabase → Table Editor → RLS.' };
+    }
+    return { ok: false, error: `Database error: ${msg}` };
   }
 }
 
 // ── Restaurant data ───────────────────────────────────────────────────────
 export async function fetchRestaurantData(): Promise<RestaurantData | null> {
-  return apiGet<RestaurantData>('/restaurant');
+  return safeGet<RestaurantData>(DATA_KEY);
 }
 
 export async function saveRestaurantData(
   data: RestaurantData,
-  token = getAdminToken(),
+  _token?: string,
 ): Promise<{ ok: boolean; error?: string }> {
-  return adminPut('/admin/restaurant', data, token);
+  return safeSet(DATA_KEY, data);
 }
 
 // ── SEO config ────────────────────────────────────────────────────────────
@@ -77,78 +60,53 @@ export type SeoConfig = {
 };
 
 export async function fetchSeoConfig(): Promise<SeoConfig | null> {
-  return apiGet<SeoConfig>('/seo');
+  return safeGet<SeoConfig>(SEO_KEY);
 }
 
 export async function saveSeoConfig(
   seo: SeoConfig,
-  token = getAdminToken(),
+  _token?: string,
 ): Promise<{ ok: boolean; error?: string }> {
-  return adminPut('/admin/seo', seo, token);
+  return safeSet(SEO_KEY, seo);
 }
 
 // ── Theme ────────────────────────────────────────────────────────────────
 export async function fetchThemeFromApi(): Promise<string | null> {
-  const data = await apiGet<{ theme: string }>('/theme');
+  const data = await safeGet<{ theme: string }>(THEME_KEY);
   return data?.theme ?? null;
 }
 
 export async function saveThemeToApi(
   theme: string,
-  token = getAdminToken(),
+  _token?: string,
 ): Promise<{ ok: boolean; error?: string }> {
-  return adminPut('/admin/theme', { theme }, token);
+  return safeSet(THEME_KEY, { theme });
 }
 
 // ── Connection diagnostics ────────────────────────────────────────────────
 export type ConnectionStatus =
-  | { state: 'ok';           message: string }
-  | { state: 'wrong-token';  message: string }
-  | { state: 'not-deployed'; message: string }
-  | { state: 'server-error'; message: string };
+  | { state: 'ok';          message: string }
+  | { state: 'rls-blocked'; message: string }
+  | { state: 'error';       message: string };
 
-export async function testServerConnection(token = getAdminToken()): Promise<ConnectionStatus> {
-  // Step 1 — can we reach the function at all?
+export async function testServerConnection(_token?: string): Promise<ConnectionStatus> {
   try {
-    const healthRes = await fetch(`${BASE}${PREFIX}/health`, {
-      headers: { Authorization: `Bearer ${publicAnonKey}` },
-    });
-    if (!healthRes.ok) {
+    // Try a write then read to confirm full read-write access
+    const testKey = 'restaurant:__ping';
+    await dbSet(testKey, { ts: Date.now() });
+    const val = await dbGet(testKey);
+    if (!val) {
+      return { state: 'error', message: 'Write succeeded but read returned nothing. Check Supabase table permissions.' };
+    }
+    return { state: 'ok', message: 'Connected! Supabase is reachable and read/write works. All saves will now persist to the cloud.' };
+  } catch (e: any) {
+    const msg: string = e?.message ?? String(e);
+    if (msg.includes('permission') || msg.includes('policy') || msg.includes('rls') || msg.includes('42501') || msg.includes('not found') || msg.includes('does not exist')) {
       return {
-        state: 'server-error',
-        message: `Function responded with HTTP ${healthRes.status}. It may be crashing — check Supabase → Edge Functions → Logs.`,
+        state: 'rls-blocked',
+        message: `Supabase is reachable but access is blocked: "${msg}". You need to allow anon access on the kv_store_cf64f9a2 table.`,
       };
     }
-  } catch {
-    return {
-      state: 'not-deployed',
-      message: 'Cannot reach the edge function. In Figma Make → Settings → Supabase, click "Deploy". Wait ~30 seconds, then test again.',
-    };
+    return { state: 'error', message: `Cannot reach Supabase: ${msg}` };
   }
-
-  // Step 2 — is the admin token accepted?
-  try {
-    const tokenRes = await fetch(`${BASE}${PREFIX}/admin/restaurant`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${publicAnonKey}`,
-        'X-Admin-Token': token,
-      },
-      body: JSON.stringify({ __ping: true }),
-    });
-    if (tokenRes.status === 401) {
-      return {
-        state: 'wrong-token',
-        message: 'Function is running but the token is wrong. Make the token here match the ADMIN_TOKEN secret in Supabase → Edge Functions → Secrets exactly.',
-      };
-    }
-  } catch {
-    // health passed — ignore unexpected network glitch on token test
-  }
-
-  return {
-    state: 'ok',
-    message: 'Connected! The edge function is running and the token is accepted. Saves will now work correctly.',
-  };
 }

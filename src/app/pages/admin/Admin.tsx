@@ -8,8 +8,8 @@ import {
   ExternalLink, LogOut, Lock, User, Eye, EyeOff, AlertCircle,
   Edit2, Building2, UtensilsCrossed, ChevronDown, Shield,
   Phone, Plus, Menu as MenuIcon, CheckCircle, ImageOff,
-  Globe, AlertTriangle, Wifi, WifiOff, KeyRound, Loader2,
-  XCircle, CheckCircle2, ServerCrash, RefreshCw,
+  Globe, AlertTriangle, Wifi, WifiOff, Loader2,
+  CheckCircle2, ServerCrash, RefreshCw,
 } from 'lucide-react';
 import { RestaurantProvider, useRestaurant } from '../../context/RestaurantContext';
 import {
@@ -19,7 +19,7 @@ import {
 import {
   saveRestaurantData, saveSeoConfig, fetchSeoConfig,
   saveThemeToApi,
-  getAdminToken, setAdminToken,
+  getAdminToken,
   testServerConnection, type ConnectionStatus,
   type SeoConfig,
 } from '../../utils/api';
@@ -1241,9 +1241,6 @@ const THEME_OPTIONS: { value: SiteTheme; label: string; swatches: string[]; bg: 
 function SystemSection({ onReset }: { onReset: () => void }) {
   const [confirm, setConfirm] = useState(false);
   const [theme, setTheme] = useState<SiteTheme>(loadTheme);
-  const [apiToken, setApiToken] = useState(getAdminToken);
-  const [tokenSaved, setTokenSaved] = useState(false);
-  const [tokenVisible, setTokenVisible] = useState(false);
   const [connStatus, setConnStatus] = useState<ConnectionStatus | null>(null);
   const [connTesting, setConnTesting] = useState(false);
 
@@ -1256,17 +1253,10 @@ function SystemSection({ onReset }: { onReset: () => void }) {
     });
   }
 
-  function saveToken() {
-    setAdminToken(apiToken.trim());
-    setTokenSaved(true);
-    setConnStatus(null);
-    setTimeout(() => setTokenSaved(false), 2000);
-  }
-
   async function runConnectionTest() {
     setConnTesting(true);
     setConnStatus(null);
-    const result = await testServerConnection(apiToken.trim() || getAdminToken());
+    const result = await testServerConnection();
     setConnStatus(result);
     setConnTesting(false);
   }
@@ -1351,46 +1341,13 @@ function SystemSection({ onReset }: { onReset: () => void }) {
         )}
       </section>
 
-      {/* API Connection */}
-      <section className="border border-border bg-card p-5">
-        <div className="mb-4 flex items-center gap-2">
-          <KeyRound size={16} className="text-muted-foreground" />
-          <div>
-            <h2 className="font-black text-foreground">Supabase API Token</h2>
-            <p className="text-xs text-muted-foreground mt-0.5">Must match the <code className="font-mono">ADMIN_TOKEN</code> secret set in your Supabase edge function</p>
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <div className="relative flex-1">
-            <input
-              type={tokenVisible ? 'text' : 'password'}
-              value={apiToken}
-              onChange={e => setApiToken(e.target.value)}
-              placeholder="Enter your ADMIN_TOKEN"
-              className="h-10 w-full border border-border bg-background px-3 pe-10 font-mono text-sm text-foreground outline-none focus:border-ring transition placeholder:text-muted-foreground/40"
-            />
-            <button type="button" onClick={() => setTokenVisible(!tokenVisible)}
-              className="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition">
-              {tokenVisible ? <EyeOff size={13} /> : <Eye size={13} />}
-            </button>
-          </div>
-          <button onClick={saveToken}
-            className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-bold transition ${tokenSaved ? 'bg-emerald-600 text-white' : 'bg-primary text-primary-foreground hover:bg-primary/90'}`}>
-            {tokenSaved ? <><Check size={13} /> Saved</> : 'Apply'}
-          </button>
-        </div>
-        <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground/60">
-          <Info size={11} /> Stored in browser localStorage. Set the matching secret in Supabase → Edge Functions → Secrets.
-        </p>
-      </section>
-
-      {/* Connection Diagnostics */}
+      {/* Connection Test */}
       <section className="border border-border bg-card p-5">
         <div className="mb-4 flex items-center gap-2">
           <RefreshCw size={16} className="text-muted-foreground" />
           <div>
-            <h2 className="font-black text-foreground">Connection Test</h2>
-            <p className="text-xs text-muted-foreground mt-0.5">Diagnose exactly why saves are failing</p>
+            <h2 className="font-black text-foreground">Supabase Connection</h2>
+            <p className="text-xs text-muted-foreground mt-0.5">Test that data saves to the cloud correctly</p>
           </div>
         </div>
 
@@ -1403,41 +1360,27 @@ function SystemSection({ onReset }: { onReset: () => void }) {
         </button>
 
         {connStatus && (
-          <div className={`mt-4 flex items-start gap-3 rounded-none border p-4 ${
+          <div className={`mt-4 flex items-start gap-3 border p-4 ${
             connStatus.state === 'ok'
               ? 'border-emerald-800/40 bg-emerald-950/20 text-emerald-300'
-              : connStatus.state === 'wrong-token'
-              ? 'border-amber-800/40 bg-amber-950/20 text-amber-300'
               : 'border-red-800/40 bg-red-950/20 text-red-300'
           }`}>
             {connStatus.state === 'ok'
               ? <CheckCircle2 size={18} className="shrink-0 mt-0.5" />
-              : connStatus.state === 'wrong-token'
-              ? <AlertTriangle size={18} className="shrink-0 mt-0.5" />
               : <ServerCrash size={18} className="shrink-0 mt-0.5" />}
             <div>
               <p className="text-sm font-bold mb-1">
-                {connStatus.state === 'ok' && 'All good — Supabase is connected'}
-                {connStatus.state === 'wrong-token' && 'Function running — wrong token'}
-                {connStatus.state === 'not-deployed' && 'Edge function not deployed'}
-                {connStatus.state === 'server-error' && 'Function error'}
+                {connStatus.state === 'ok' && 'Connected — saves go directly to Supabase'}
+                {connStatus.state === 'rls-blocked' && 'Supabase reachable but writes are blocked'}
+                {connStatus.state === 'error' && 'Cannot reach Supabase'}
               </p>
               <p className="text-xs leading-relaxed opacity-90">{connStatus.message}</p>
-              {connStatus.state === 'not-deployed' && (
-                <ol className="mt-3 text-xs space-y-1 opacity-90 list-decimal list-inside">
-                  <li>In Figma Make, click the <strong>gear icon ⚙ (Settings)</strong> at the top</li>
-                  <li>Go to <strong>Integrations → Supabase</strong></li>
-                  <li>Click the <strong>"Deploy"</strong> button next to your project</li>
-                  <li>Wait ~30 seconds, then click <strong>Test Connection</strong> again</li>
-                </ol>
-              )}
-              {connStatus.state === 'wrong-token' && (
-                <ol className="mt-3 text-xs space-y-1 opacity-90 list-decimal list-inside">
-                  <li>Go to your <strong>Supabase dashboard</strong></li>
-                  <li>Open <strong>Edge Functions → Secrets</strong></li>
-                  <li>Find or create the secret named <code className="font-mono bg-black/20 px-1">ADMIN_TOKEN</code></li>
-                  <li>Copy its value exactly and paste it in the <strong>Supabase API Token</strong> field above, then click <strong>Apply</strong></li>
-                  <li>Click <strong>Test Connection</strong> again to verify</li>
+              {connStatus.state === 'rls-blocked' && (
+                <ol className="mt-3 text-xs space-y-1.5 opacity-90 list-decimal list-inside">
+                  <li>Open <strong>supabase.com/dashboard</strong> → your project</li>
+                  <li>Go to <strong>Table Editor</strong> → find <code className="font-mono bg-black/20 px-1">kv_store_cf64f9a2</code></li>
+                  <li>Click the <strong>RLS</strong> button → disable RLS or add a policy that allows anon INSERT/UPDATE/SELECT</li>
+                  <li>Click <strong>Test Connection</strong> again</li>
                 </ol>
               )}
             </div>
