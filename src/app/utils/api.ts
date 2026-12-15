@@ -92,7 +92,7 @@ export async function uploadMediaFile(
     const formData = new FormData();
     formData.append('file', file);
     const res = await fetch(
-      `https://${projectId}.supabase.co/functions/v1/make-server-e50763da/admin/upload-media`,
+      `https://${projectId}.supabase.co/functions/v1/make-server-cf64f9a2/admin/upload-media`,
       {
         method: 'POST',
         headers: {
