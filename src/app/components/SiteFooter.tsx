@@ -1,6 +1,7 @@
 import { Instagram, Mail, MapPin, Phone } from 'lucide-react';
 import { Link } from 'react-router';
 import { useRestaurant } from '../context/RestaurantContext';
+import logo from '../../imports/image-5.png';
 
 export function SiteFooter() {
   const { data, text } = useRestaurant();
@@ -9,13 +10,9 @@ export function SiteFooter() {
     <footer className="bg-black px-4 py-12 text-white md:px-8">
       <div className="mx-auto grid max-w-7xl gap-8 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
-          <h2
-            className="text-3xl leading-none"
-            style={{ fontFamily: "'Scheherazade New', serif", fontWeight: 700 }}
-          >
-            {text(data.brand.ar, data.brand.en)}
-          </h2>
-          <p className="mt-1 text-[10px] font-bold tracking-[0.2em] uppercase text-white/40">SHESHA ROOFTOP</p>
+          <Link to="/" className="inline-flex items-center">
+            <img src={logo} alt="Shesha Restaurant & Café" className="h-[52px] w-auto object-contain" />
+          </Link>
           <p className="mt-4 max-w-md leading-7 text-white/60">{text(data.heroSubtitle.ar, data.heroSubtitle.en)}</p>
         </div>
         <div>
