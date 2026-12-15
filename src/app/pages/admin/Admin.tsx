@@ -604,6 +604,8 @@ function MenuTableSection({ draft, setDraft, text, lang }: {
   const [filter, setFilter] = useState('');
   const [editTarget, setEditTarget] = useState<FlatItem | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [editCatIdx, setEditCatIdx] = useState<number | null>(null);
+  const dragOver = useRef<number | null>(null);
 
   function toggleSelect(id: string) {
     setSelected(prev => {
@@ -663,6 +665,30 @@ function MenuTableSection({ draft, setDraft, text, lang }: {
 
   function removeCategory(catIdx: number) {
     setDraft({ ...draft, menu: draft.menu.filter((_, ci) => ci !== catIdx) });
+  }
+
+  function onDragStart(e: React.DragEvent, idx: number) {
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', String(idx));
+  }
+
+  function onDragEnter(idx: number) { dragOver.current = idx; }
+
+  function onDrop(e: React.DragEvent, dropIdx: number) {
+    e.preventDefault();
+    const dragIdx = Number(e.dataTransfer.getData('text/plain'));
+    if (dragIdx === dropIdx) return;
+    const menu = [...draft.menu];
+    const [moved] = menu.splice(dragIdx, 1);
+    menu.splice(dropIdx, 0, moved);
+    setDraft({ ...draft, menu });
+    dragOver.current = null;
+  }
+
+  function saveCategory(catIdx: number, updated: MenuCategory) {
+    const menu = draft.menu.map((c, ci) => ci !== catIdx ? c : updated);
+    setDraft({ ...draft, menu });
+    setEditCatIdx(null);
   }
 
   function saveEdit(updated: MenuItem, catIdx: number, itemIdx: number) {
@@ -831,16 +857,40 @@ function MenuTableSection({ draft, setDraft, text, lang }: {
         </div>
       ) : (
         draft.menu.map((cat, catIdx) => (
-          <div key={cat.id} className="border border-border bg-card overflow-x-auto">
-            <div className="flex items-center justify-between border-b border-border px-4 py-2.5 bg-foreground/[0.03]">
-              <span className="text-xs font-black uppercase tracking-wider text-muted-foreground">
-                {text(cat.title.ar, cat.title.en)}
-                <span className="ms-2 font-normal text-muted-foreground/60">{cat.items.length}</span>
-              </span>
-              <button onClick={() => removeCategory(catIdx)}
-                className="flex items-center gap-1 text-xs text-muted-foreground/60 hover:text-red-400 transition">
-                <Trash2 size={11} /> {text('حذف', 'Delete')}
-              </button>
+          <div
+            key={cat.id}
+            className="border border-border bg-card overflow-x-auto"
+            draggable
+            onDragStart={e => onDragStart(e, catIdx)}
+            onDragEnter={() => onDragEnter(catIdx)}
+            onDragOver={e => e.preventDefault()}
+            onDrop={e => onDrop(e, catIdx)}
+          >
+            <div className="flex items-center justify-between border-b border-border px-2 py-2.5 bg-foreground/[0.03]">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="text-muted-foreground/40 cursor-grab active:cursor-grabbing px-1 shrink-0" title={text('اسحب لإعادة الترتيب', 'Drag to reorder')}>
+                  <svg width="12" height="18" viewBox="0 0 12 18" fill="currentColor" aria-hidden="true">
+                    <circle cx="3" cy="3" r="1.5"/><circle cx="9" cy="3" r="1.5"/>
+                    <circle cx="3" cy="9" r="1.5"/><circle cx="9" cy="9" r="1.5"/>
+                    <circle cx="3" cy="15" r="1.5"/><circle cx="9" cy="15" r="1.5"/>
+                  </svg>
+                </span>
+                <span className="text-xs font-black uppercase tracking-wider text-muted-foreground truncate">
+                  {text(cat.title.ar, cat.title.en)}
+                  <span className="ms-2 font-normal text-muted-foreground/60">{cat.items.length}</span>
+                </span>
+                <span className="text-[10px] text-muted-foreground/40 font-mono shrink-0">#{cat.id}</span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button onClick={() => setEditCatIdx(catIdx)}
+                  className="flex items-center gap-1 text-xs text-muted-foreground/60 hover:text-foreground transition">
+                  <Edit2 size={11} /> {text('تعديل', 'Edit')}
+                </button>
+                <button onClick={() => removeCategory(catIdx)}
+                  className="flex items-center gap-1 text-xs text-muted-foreground/60 hover:text-red-400 transition">
+                  <Trash2 size={11} /> {text('حذف', 'Delete')}
+                </button>
+              </div>
             </div>
             {cat.items.length === 0 ? (
               <p className="px-4 py-5 text-center text-xs text-muted-foreground/60">{text('لا توجد أصناف في هذه الفئة', 'No items in this category')}</p>
@@ -858,6 +908,15 @@ function MenuTableSection({ draft, setDraft, text, lang }: {
         ))
       )}
 
+      {editCatIdx !== null && draft.menu[editCatIdx] && (
+        <EditCategoryModal
+          category={draft.menu[editCatIdx]}
+          text={text}
+          onSave={updated => saveCategory(editCatIdx, updated)}
+          onClose={() => setEditCatIdx(null)}
+        />
+      )}
+
       {editTarget && (
         <EditItemModal
           item={editTarget.item} catIdx={editTarget.catIdx} itemIdx={editTarget.itemIdx}
@@ -865,6 +924,69 @@ function MenuTableSection({ draft, setDraft, text, lang }: {
           onSave={saveEdit} onClose={() => setEditTarget(null)}
         />
       )}
+    </div>
+  );
+}
+
+function EditCategoryModal({ category, text, onSave, onClose }: {
+  category: MenuCategory;
+  text: (ar: string, en: string) => string;
+  onSave: (updated: MenuCategory) => void;
+  onClose: () => void;
+}) {
+  const [form, setForm] = useState<MenuCategory>({ ...category, title: { ...category.title }, note: category.note ? { ...category.note } : undefined });
+  const [slugError, setSlugError] = useState('');
+
+  function handleSlug(val: string) {
+    const clean = val.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+    setForm(f => ({ ...f, id: clean }));
+    setSlugError(clean.length < 2 ? (text('الـ slug يجب أن يكون حرفين على الأقل', 'Slug must be at least 2 characters')) : '');
+  }
+
+  const isValid = form.title.ar.trim() && form.title.en.trim() && form.id.length >= 2 && !slugError;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+      onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="w-full max-w-md bg-card border border-border flex flex-col max-h-[90vh]" dir="ltr">
+        <div className="flex items-center justify-between border-b border-border px-5 py-4 shrink-0">
+          <h2 className="font-black text-foreground">{text('تعديل الفئة', 'Edit Category')}</h2>
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition"><X size={18} /></button>
+        </div>
+        <div className="flex-1 overflow-y-auto p-5 grid gap-4">
+          <LocalizedField label="Category Name" value={form.title} onChange={v => setForm(f => ({ ...f, title: v }))} />
+          {!form.title.ar.trim() && <Warn>Arabic name required</Warn>}
+          {!form.title.en.trim() && <Warn>English name required</Warn>}
+
+          <div>
+            <FieldLabel>Slug (URL anchor)</FieldLabel>
+            <p className="mb-1.5 text-[11px] text-muted-foreground/60">
+              {text('يُستخدم في رابط الصفحة مثل /menu#grills — أحرف إنجليزية وأرقام وشرطات فقط', 'Used in the page URL like /menu#grills — lowercase letters, numbers and hyphens only')}
+            </p>
+            <input
+              value={form.id}
+              onChange={e => handleSlug(e.target.value)}
+              placeholder="e.g. grills"
+              className="h-10 w-full border border-border bg-background px-3 font-mono text-sm text-foreground outline-none focus:border-ring transition"
+            />
+            {slugError && <Warn>{slugError}</Warn>}
+          </div>
+
+          <LocalizedField label="Category Note (optional)" value={form.note ?? { ar: '', en: '' }}
+            onChange={v => setForm(f => ({ ...f, note: v.ar || v.en ? v : undefined }))} textarea />
+        </div>
+        <div className="flex justify-end gap-3 border-t border-border px-5 py-4 shrink-0">
+          <button onClick={onClose} className="border border-border px-4 py-2 text-sm font-bold text-muted-foreground hover:text-foreground transition">
+            {text('إلغاء', 'Cancel')}
+          </button>
+          <button
+            disabled={!isValid}
+            onClick={() => isValid && onSave(form)}
+            className="bg-primary px-4 py-2 text-sm font-black text-primary-foreground transition disabled:opacity-40">
+            {text('حفظ الفئة', 'Save Category')}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
