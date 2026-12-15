@@ -1,11 +1,32 @@
 import { Hono } from "npm:hono";
 import { cors } from "npm:hono/cors";
+import { createClient } from "npm:@supabase/supabase-js";
 import * as kv from "./kv_store.tsx";
 
 const app = new Hono();
 const API_PREFIX = "/make-server-cf64f9a2";
 const ROUTE_PREFIXES = ["", API_PREFIX];
 const ADMIN_TOKEN = Deno.env.get("ADMIN_TOKEN") || "change-me";
+
+const supabase = createClient(
+  Deno.env.get("SUPABASE_URL")!,
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+);
+
+const MEDIA_BUCKET = "make-e50763da-hero-media";
+
+// Idempotently create a public bucket for hero media assets
+(async () => {
+  try {
+    const { data: buckets } = await supabase.storage.listBuckets();
+    const exists = buckets?.some((b) => b.name === MEDIA_BUCKET);
+    if (!exists) {
+      await supabase.storage.createBucket(MEDIA_BUCKET, { public: true });
+    }
+  } catch (e) {
+    console.log("Media bucket init error:", e);
+  }
+})();
 
 const DATA_KEY  = "restaurant:data";
 const SEO_KEY   = "restaurant:seo";
@@ -68,6 +89,38 @@ for (const prefix of ROUTE_PREFIXES) {
     const body = await c.req.json();
     await kv.set(THEME_KEY, body);
     return c.json({ data: body });
+  });
+
+  // ── Media upload (hero images / videos) ──────────────────────────────────
+  app.post(`${prefix}/admin/upload-media`, async (c) => {
+    if (!isAdmin(c.req.raw)) return c.json({ error: "Unauthorized" }, 401);
+    try {
+      const formData = await c.req.formData();
+      const file = formData.get("file") as File;
+      if (!file) return c.json({ error: "No file provided" }, 400);
+
+      const ext = (file.name.split(".").pop() || "bin").toLowerCase();
+      const path = `hero-${Date.now()}.${ext}`;
+      const buffer = await file.arrayBuffer();
+
+      const { error: uploadError } = await supabase.storage
+        .from(MEDIA_BUCKET)
+        .upload(path, buffer, { contentType: file.type, upsert: true });
+
+      if (uploadError) {
+        console.log("Storage upload error:", uploadError);
+        return c.json({ error: uploadError.message }, 500);
+      }
+
+      const { data: { publicUrl } } = supabase.storage
+        .from(MEDIA_BUCKET)
+        .getPublicUrl(path);
+
+      return c.json({ url: publicUrl });
+    } catch (e: any) {
+      console.log("Upload error:", e);
+      return c.json({ error: String(e?.message ?? e) }, 500);
+    }
   });
 
   // ── Menu categories (kept for backwards compatibility) ────────────────────

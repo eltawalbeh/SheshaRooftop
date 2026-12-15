@@ -1,4 +1,5 @@
 import { dbGet, dbSet } from './supabase-db';
+import { projectId, publicAnonKey } from '../../../utils/supabase/info';
 import type { RestaurantData } from '../data/restaurantData';
 
 // ── Keys in kv_store ──────────────────────────────────────────────────────
@@ -81,6 +82,32 @@ export async function saveThemeToApi(
   _token?: string,
 ): Promise<{ ok: boolean; error?: string }> {
   return safeSet(THEME_KEY, { theme });
+}
+
+// ── Media upload ─────────────────────────────────────────────────────────
+export async function uploadMediaFile(
+  file: File,
+): Promise<{ url: string } | { error: string }> {
+  try {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await fetch(
+      `https://${projectId}.supabase.co/functions/v1/make-server-e50763da/admin/upload-media`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${publicAnonKey}`,
+          'X-Admin-Token': getAdminToken(),
+        },
+        body: formData,
+      },
+    );
+    const json = await res.json();
+    if (!res.ok) return { error: json.error || `Upload failed (${res.status})` };
+    return { url: json.url };
+  } catch (e: any) {
+    return { error: `Upload error: ${e?.message ?? String(e)}` };
+  }
 }
 
 // ── Connection diagnostics ────────────────────────────────────────────────

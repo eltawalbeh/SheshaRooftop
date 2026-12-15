@@ -38,6 +38,8 @@ export type RestaurantData = {
   menuSubtitle: Localized;
   showReservation: boolean;
   heroImage: string;
+  heroImageMobile?: string;
+  heroVideoBg?: string;
   gallery: string[];
   menu: MenuCategory[];
 };

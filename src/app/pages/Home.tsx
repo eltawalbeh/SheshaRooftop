@@ -79,11 +79,27 @@ export function Home() {
 
       {/* Hero — always dark (image overlay), intentionally kept dark regardless of theme */}
       <section className="relative min-h-[calc(100vh-76px)] overflow-hidden bg-black">
+        {/* Desktop background: always heroImage */}
         <img
           src={data.heroImage}
           alt={text(`${data.brand.ar} — ${data.tagline.ar}`, `${data.brand.en} — ${data.tagline.en}`)}
-          className="absolute inset-0 h-full w-full object-cover opacity-60"
+          className="absolute inset-0 h-full w-full object-cover opacity-60 hidden md:block"
         />
+        {/* Mobile background: video > heroImageMobile > heroImage */}
+        {data.heroVideoBg ? (
+          <video
+            key={data.heroVideoBg}
+            src={data.heroVideoBg}
+            autoPlay muted loop playsInline
+            className="absolute inset-0 h-full w-full object-cover opacity-60 md:hidden"
+          />
+        ) : (
+          <img
+            src={data.heroImageMobile || data.heroImage}
+            alt={text(`${data.brand.ar} — ${data.tagline.ar}`, `${data.brand.en} — ${data.tagline.en}`)}
+            className="absolute inset-0 h-full w-full object-cover opacity-60 md:hidden"
+          />
+        )}
         <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/80" />
         <div className="relative mx-auto flex min-h-[calc(100vh-76px)] max-w-7xl items-end px-4 pb-20 pt-24 md:px-8">
           <div className="max-w-3xl text-white">
