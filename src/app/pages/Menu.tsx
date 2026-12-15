@@ -50,7 +50,7 @@ export function Menu() {
 
           {searchOpen ? (
             /* Expanded search input — fills the whole bar */
-            <div className="flex flex-1 items-center gap-2 px-4 py-3">
+            <div className="flex flex-1 items-center gap-2 px-4 py-3 mx-[0px] my-[10px]">
               <Search size={16} className="shrink-0 text-neutral-500" />
               <input
                 autoFocus
@@ -66,7 +66,7 @@ export function Menu() {
           ) : (
             <>
               {/* Category tabs — scrollable */}
-              <div className="flex flex-1 gap-0 overflow-x-auto scrollbar-none">
+              <div className="flex flex-1 gap-0 overflow-x-auto scrollbar-none mx-[0px] my-[10px]">
                 {data.menu.map((category) => (
                   <button
                     key={category.id}
