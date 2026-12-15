@@ -85,28 +85,28 @@ export async function saveThemeToApi(
 
 // ── Connection diagnostics ────────────────────────────────────────────────
 export type ConnectionStatus =
-  | { state: 'ok';          message: string }
-  | { state: 'rls-blocked'; message: string }
-  | { state: 'error';       message: string };
+  | { state: 'ok';        message: string }
+  | { state: 'no-table';  message: string }
+  | { state: 'rls';       message: string }
+  | { state: 'error';     message: string };
 
-export async function testServerConnection(_token?: string): Promise<ConnectionStatus> {
+export async function testServerConnection(): Promise<ConnectionStatus> {
   try {
-    // Try a write then read to confirm full read-write access
     const testKey = 'restaurant:__ping';
     await dbSet(testKey, { ts: Date.now() });
     const val = await dbGet(testKey);
     if (!val) {
-      return { state: 'error', message: 'Write succeeded but read returned nothing. Check Supabase table permissions.' };
+      return { state: 'error', message: 'Write succeeded but read returned nothing.' };
     }
-    return { state: 'ok', message: 'Connected! Supabase is reachable and read/write works. All saves will now persist to the cloud.' };
+    return { state: 'ok', message: 'Connected! All saves will now persist to Supabase.' };
   } catch (e: any) {
     const msg: string = e?.message ?? String(e);
-    if (msg.includes('permission') || msg.includes('policy') || msg.includes('rls') || msg.includes('42501') || msg.includes('not found') || msg.includes('does not exist')) {
-      return {
-        state: 'rls-blocked',
-        message: `Supabase is reachable but access is blocked: "${msg}". You need to allow anon access on the kv_store_cf64f9a2 table.`,
-      };
+    if (msg.includes('schema cache') || msg.includes('does not exist') || msg.includes('relation') || msg.includes('undefined')) {
+      return { state: 'no-table', message: msg };
     }
-    return { state: 'error', message: `Cannot reach Supabase: ${msg}` };
+    if (msg.includes('permission') || msg.includes('policy') || msg.includes('42501') || msg.includes('rls')) {
+      return { state: 'rls', message: msg };
+    }
+    return { state: 'error', message: msg };
   }
 }

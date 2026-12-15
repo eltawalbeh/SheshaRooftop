@@ -1238,6 +1238,113 @@ const THEME_OPTIONS: { value: SiteTheme; label: string; swatches: string[]; bg: 
   },
 ];
 
+const CREATE_TABLE_SQL = `-- Run this once in Supabase SQL Editor, then click Test Connection
+CREATE TABLE IF NOT EXISTS public.kv_store_cf64f9a2 (
+  key  TEXT NOT NULL PRIMARY KEY,
+  value JSONB NOT NULL
+);
+ALTER TABLE public.kv_store_cf64f9a2 DISABLE ROW LEVEL SECURITY;
+GRANT ALL ON public.kv_store_cf64f9a2 TO anon, authenticated;`;
+
+const SQL_EDITOR_URL = 'https://supabase.com/dashboard/project/dasakxixhajbuaiunsrp/sql/new';
+
+function ConnectionResult({ status, onRetest }: { status: ConnectionStatus; onRetest: () => void }) {
+  const [copied, setCopied] = useState(false);
+
+  function copySql() {
+    navigator.clipboard.writeText(CREATE_TABLE_SQL);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
+  }
+
+  if (status.state === 'ok') {
+    return (
+      <div className="mt-4 flex items-center gap-3 border border-emerald-800/40 bg-emerald-950/20 text-emerald-300 p-4">
+        <CheckCircle2 size={18} className="shrink-0" />
+        <p className="text-sm font-bold">Connected — saves go directly to Supabase</p>
+      </div>
+    );
+  }
+
+  if (status.state === 'no-table') {
+    return (
+      <div className="mt-4 border border-amber-800/40 bg-amber-950/20 text-amber-200 p-4 space-y-4">
+        <div className="flex items-start gap-3">
+          <ServerCrash size={18} className="shrink-0 mt-0.5 text-amber-400" />
+          <div>
+            <p className="text-sm font-bold text-amber-300">Database table missing — 3 steps to fix</p>
+            <p className="text-xs mt-1 opacity-80">The table <code className="font-mono bg-black/20 px-1">kv_store_cf64f9a2</code> doesn't exist in your Supabase project yet.</p>
+          </div>
+        </div>
+
+        {/* Step 1 */}
+        <div className="space-y-2">
+          <p className="text-xs font-bold uppercase tracking-widest text-amber-400">Step 1 — Open Supabase SQL Editor</p>
+          <a
+            href={SQL_EDITOR_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-black font-bold text-sm px-4 py-2.5 transition"
+          >
+            <ExternalLink size={14} /> Open SQL Editor ↗
+          </a>
+        </div>
+
+        {/* Step 2 */}
+        <div className="space-y-2">
+          <p className="text-xs font-bold uppercase tracking-widest text-amber-400">Step 2 — Paste & Run this SQL</p>
+          <div className="relative">
+            <pre className="bg-black/40 border border-amber-800/30 text-amber-100 text-xs font-mono p-3 overflow-x-auto whitespace-pre leading-relaxed">{CREATE_TABLE_SQL}</pre>
+            <button
+              onClick={copySql}
+              className="absolute top-2 end-2 inline-flex items-center gap-1.5 bg-amber-500/20 hover:bg-amber-500/40 border border-amber-500/30 text-amber-300 text-xs font-bold px-2.5 py-1.5 transition"
+            >
+              {copied ? <><Check size={11} /> Copied!</> : <><Copy size={11} /> Copy</>}
+            </button>
+          </div>
+          <p className="text-xs opacity-70">Click the green <strong>Run</strong> button in Supabase after pasting.</p>
+        </div>
+
+        {/* Step 3 */}
+        <div className="space-y-2">
+          <p className="text-xs font-bold uppercase tracking-widest text-amber-400">Step 3 — Come back and test</p>
+          <button
+            onClick={onRetest}
+            className="inline-flex items-center gap-2 border border-amber-500/40 text-amber-300 hover:bg-amber-500/10 font-bold text-sm px-4 py-2 transition"
+          >
+            <RefreshCw size={13} /> Test Connection Again
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // rls or generic error
+  return (
+    <div className="mt-4 border border-red-800/40 bg-red-950/20 text-red-300 p-4 space-y-3">
+      <div className="flex items-start gap-3">
+        <ServerCrash size={18} className="shrink-0 mt-0.5" />
+        <div>
+          <p className="text-sm font-bold">{status.state === 'rls' ? 'Access blocked by RLS' : 'Error'}</p>
+          <p className="text-xs mt-1 opacity-80 font-mono">{status.message}</p>
+        </div>
+      </div>
+      {status.state === 'rls' && (
+        <div className="space-y-2">
+          <p className="text-xs opacity-80">Run this in the Supabase SQL Editor to fix permissions:</p>
+          <div className="relative">
+            <pre className="bg-black/40 border border-red-800/30 text-red-100 text-xs font-mono p-3 overflow-x-auto">{`ALTER TABLE public.kv_store_cf64f9a2 DISABLE ROW LEVEL SECURITY;\nGRANT ALL ON public.kv_store_cf64f9a2 TO anon, authenticated;`}</pre>
+          </div>
+          <a href={SQL_EDITOR_URL} target="_blank" rel="noreferrer"
+            className="inline-flex items-center gap-1.5 text-xs text-red-300 underline">
+            <ExternalLink size={11} /> Open SQL Editor
+          </a>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function SystemSection({ onReset }: { onReset: () => void }) {
   const [confirm, setConfirm] = useState(false);
   const [theme, setTheme] = useState<SiteTheme>(loadTheme);
@@ -1359,33 +1466,7 @@ function SystemSection({ onReset }: { onReset: () => void }) {
           {connTesting ? <><Loader2 size={14} className="animate-spin" /> Testing…</> : <><RefreshCw size={14} /> Test Connection</>}
         </button>
 
-        {connStatus && (
-          <div className={`mt-4 flex items-start gap-3 border p-4 ${
-            connStatus.state === 'ok'
-              ? 'border-emerald-800/40 bg-emerald-950/20 text-emerald-300'
-              : 'border-red-800/40 bg-red-950/20 text-red-300'
-          }`}>
-            {connStatus.state === 'ok'
-              ? <CheckCircle2 size={18} className="shrink-0 mt-0.5" />
-              : <ServerCrash size={18} className="shrink-0 mt-0.5" />}
-            <div>
-              <p className="text-sm font-bold mb-1">
-                {connStatus.state === 'ok' && 'Connected — saves go directly to Supabase'}
-                {connStatus.state === 'rls-blocked' && 'Supabase reachable but writes are blocked'}
-                {connStatus.state === 'error' && 'Cannot reach Supabase'}
-              </p>
-              <p className="text-xs leading-relaxed opacity-90">{connStatus.message}</p>
-              {connStatus.state === 'rls-blocked' && (
-                <ol className="mt-3 text-xs space-y-1.5 opacity-90 list-decimal list-inside">
-                  <li>Open <strong>supabase.com/dashboard</strong> → your project</li>
-                  <li>Go to <strong>Table Editor</strong> → find <code className="font-mono bg-black/20 px-1">kv_store_cf64f9a2</code></li>
-                  <li>Click the <strong>RLS</strong> button → disable RLS or add a policy that allows anon INSERT/UPDATE/SELECT</li>
-                  <li>Click <strong>Test Connection</strong> again</li>
-                </ol>
-              )}
-            </div>
-          </div>
-        )}
+        {connStatus && <ConnectionResult status={connStatus} onRetest={runConnectionTest} />}
       </section>
 
       <Card title="Admin Users" subtitle="Defined in Admin.tsx — change passwords before deploying">
