@@ -92,7 +92,7 @@ export function MenuCard({ item, variant = 'card' }: MenuCardProps) {
   return (
     <article className="group overflow-hidden border border-border bg-card transition duration-300 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-xl hover:shadow-black/20">
       {/* Image or placeholder */}
-      <div className="relative h-52 overflow-hidden">
+      <div className="relative h-36 md:h-44 overflow-hidden">
         {hasImage ? (
           <img
             src={item.image}
@@ -165,23 +165,19 @@ export function MenuCard({ item, variant = 'card' }: MenuCardProps) {
       </div>
 
       {/* Content */}
-      <div className="p-5">
-        <div className="mb-3 flex items-start justify-between gap-4">
-          <h3 className="text-lg font-black leading-snug text-foreground">
+      <div className="p-3 md:p-5">
+        <div className="mb-2 flex items-start justify-between gap-2">
+          <h3 className="text-sm md:text-lg font-black leading-snug text-foreground">
             {text(item.name.ar, item.name.en)}
           </h3>
-          <span className="shrink-0 border border-border px-3 py-1 text-sm font-black text-foreground">
+          <span className="shrink-0 border border-border px-2 py-0.5 text-xs md:px-3 md:py-1 md:text-sm font-black text-foreground">
             {(item.price ?? 0).toLocaleString(lang === 'ar' ? 'ar-JO' : 'en-US')} {text('د.أ', 'JOD')}
           </span>
         </div>
 
-        {(item.description.ar || item.description.en) ? (
+        {(item.description.ar || item.description.en) && (
           <p className="text-sm leading-6 text-muted-foreground line-clamp-3">
             {text(item.description.ar, item.description.en)}
-          </p>
-        ) : (
-          <p className="text-sm leading-6 text-muted-foreground/30 italic">
-            {text('لا يوجد وصف بعد', 'No description yet')}
           </p>
         )}
 
