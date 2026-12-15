@@ -96,13 +96,13 @@ function LoginScreen({ onLogin }: { onLogin: (u: AuthUser) => void }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center p-4">
+    <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
           <img src={logo} alt="Shesha" className="h-12 w-auto object-contain mx-auto" />
-          <p className="mt-2 text-[10px] font-bold uppercase tracking-[0.25em] text-neutral-600">Admin Panel</p>
+          <p className="mt-2 text-[10px] font-bold uppercase tracking-[0.25em] text-muted-foreground">Admin Panel</p>
         </div>
-        <div className="border border-white/10 bg-[#141414] p-6">
+        <div className="border border-border bg-card p-6">
           {error && (
             <div className="mb-4 flex items-center gap-2 border border-red-900/60 bg-red-950/30 px-3 py-2.5 text-sm text-red-400">
               <AlertCircle size={14} className="shrink-0" /> {error}
@@ -110,35 +110,35 @@ function LoginScreen({ onLogin }: { onLogin: (u: AuthUser) => void }) {
           )}
           <form onSubmit={handleSubmit} className="grid gap-4">
             <div>
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-neutral-500">Username</label>
+              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted-foreground">Username</label>
               <div className="relative">
-                <User size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-neutral-600" />
+                <User size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <input value={username} onChange={e => setUsername(e.target.value)} placeholder="username"
-                  className="h-11 w-full border border-white/10 bg-[#0a0a0a] ps-9 pe-3 text-white outline-none focus:border-white/30 transition placeholder:text-neutral-700"
+                  className="h-11 w-full border border-border bg-background ps-9 pe-3 text-foreground outline-none focus:border-ring transition placeholder:text-muted-foreground/50"
                   autoComplete="username" />
               </div>
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-neutral-500">Password</label>
+              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted-foreground">Password</label>
               <div className="relative">
-                <Lock size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-neutral-600" />
+                <Lock size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <input type={show ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="h-11 w-full border border-white/10 bg-[#0a0a0a] ps-9 pe-10 text-white outline-none focus:border-white/30 transition placeholder:text-neutral-700"
+                  className="h-11 w-full border border-border bg-background ps-9 pe-10 text-foreground outline-none focus:border-ring transition placeholder:text-muted-foreground/50"
                   autoComplete="current-password" />
                 <button type="button" onClick={() => setShow(!show)}
-                  className="absolute end-3 top-1/2 -translate-y-1/2 text-neutral-600 hover:text-white transition">
+                  className="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition">
                   {show ? <EyeOff size={14} /> : <Eye size={14} />}
                 </button>
               </div>
             </div>
             <button type="submit"
-              className="mt-1 h-11 w-full bg-white font-black text-black hover:bg-neutral-200 transition text-sm">
+              className="mt-1 h-11 w-full bg-primary font-black text-primary-foreground hover:bg-primary/90 transition text-sm">
               Sign In
             </button>
           </form>
         </div>
-        <p className="mt-5 text-center text-xs text-neutral-700">Shesha Rooftop · Admin Panel</p>
+        <p className="mt-5 text-center text-xs text-muted-foreground/60">Shesha Rooftop · Admin Panel</p>
       </div>
     </div>
   );
@@ -232,9 +232,9 @@ function Dashboard({ user, onLogout }: { user: AuthUser; onLogout: () => void })
 
   const SidebarInner = () => (
     <>
-      <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 shrink-0">
+      <div className="flex items-center justify-between border-b border-border px-5 py-4 shrink-0">
         <img src={logo} alt="Shesha" className="h-9 w-auto object-contain" />
-        <button onClick={() => setMobileOpen(false)} className="text-neutral-600 hover:text-white lg:hidden">
+        <button onClick={() => setMobileOpen(false)} className="text-muted-foreground hover:text-foreground lg:hidden">
           <X size={18} />
         </button>
       </div>
@@ -243,26 +243,26 @@ function Dashboard({ user, onLogout }: { user: AuthUser; onLogout: () => void })
           <SidebarGroup key={group.label} group={group} section={section} navigate={navigate} />
         ))}
       </nav>
-      <div className="border-t border-white/10 p-3 shrink-0">
+      <div className="border-t border-border p-3 shrink-0">
         <div className="flex items-center gap-2.5 px-3 py-2 mb-1">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center bg-white text-black text-[11px] font-black">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center bg-primary text-primary-foreground text-[11px] font-black">
             {user.displayName.charAt(0)}
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-bold text-white truncate">{user.displayName}</p>
-            <p className="text-[10px] text-neutral-600">{user.role === 'superadmin' ? 'Super Admin' : 'Admin'}</p>
+            <p className="text-xs font-bold text-foreground truncate">{user.displayName}</p>
+            <p className="text-[10px] text-muted-foreground">{user.role === 'superadmin' ? 'Super Admin' : 'Admin'}</p>
           </div>
         </div>
         <button onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
-          className="flex w-full items-center gap-2.5 px-3 py-2 text-sm font-bold text-neutral-500 hover:text-white hover:bg-white/5 transition">
+          className="flex w-full items-center gap-2.5 px-3 py-2 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition">
           <Globe size={14} /> {lang === 'ar' ? 'English' : 'عربي'}
         </button>
         <Link to="/" target="_blank"
-          className="flex items-center gap-2.5 px-3 py-2 text-sm font-bold text-neutral-500 hover:text-white hover:bg-white/5 transition">
+          className="flex items-center gap-2.5 px-3 py-2 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition">
           <ExternalLink size={14} /> View Site
         </Link>
         <button onClick={onLogout}
-          className="flex w-full items-center gap-2.5 px-3 py-2 text-sm font-bold text-neutral-500 hover:text-red-400 hover:bg-white/5 transition">
+          className="flex w-full items-center gap-2.5 px-3 py-2 text-sm font-bold text-muted-foreground hover:text-red-400 hover:bg-foreground/5 transition">
           <LogOut size={14} /> Sign Out
         </button>
       </div>
@@ -270,14 +270,14 @@ function Dashboard({ user, onLogout }: { user: AuthUser; onLogout: () => void })
   );
 
   return (
-    <div className="flex min-h-screen bg-[#0a0a0a]" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+    <div className="flex min-h-screen bg-background" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
 
       {mobileOpen && (
         <div className="fixed inset-0 z-40 bg-black/70 lg:hidden" onClick={() => setMobileOpen(false)} />
       )}
 
       <aside className={`
-        fixed top-0 start-0 h-full w-56 flex flex-col bg-[#0d0d0d] border-e border-white/10 z-50
+        fixed top-0 start-0 h-full w-56 flex flex-col bg-sidebar border-e border-border z-50
         transition-transform duration-300
         ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}
         lg:static lg:translate-x-0 lg:z-auto
@@ -287,13 +287,13 @@ function Dashboard({ user, onLogout }: { user: AuthUser; onLogout: () => void })
 
       <div className="flex flex-1 flex-col min-w-0">
         {/* Sticky top bar */}
-        <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0d0d0d]/95 backdrop-blur-sm px-4 md:px-6 py-3 flex items-center gap-3">
-          <button onClick={() => setMobileOpen(true)} className="text-neutral-500 hover:text-white lg:hidden shrink-0">
+        <header className="sticky top-0 z-30 border-b border-border bg-sidebar/95 backdrop-blur-sm px-4 md:px-6 py-3 flex items-center gap-3">
+          <button onClick={() => setMobileOpen(true)} className="text-muted-foreground hover:text-foreground lg:hidden shrink-0">
             <MenuIcon size={20} />
           </button>
           <div className="flex-1 min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">Admin Dashboard</p>
-            <h1 className="text-base font-black text-white truncate">{currentLabel}</h1>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Admin Dashboard</p>
+            <h1 className="text-base font-black text-foreground truncate">{currentLabel}</h1>
           </div>
           <div className="flex items-center gap-3 shrink-0">
             {isDirty && saveState === 'idle' && (
@@ -303,7 +303,7 @@ function Dashboard({ user, onLogout }: { user: AuthUser; onLogout: () => void })
               </span>
             )}
             {saveState === 'saving' && (
-              <span className="hidden sm:flex items-center gap-1.5 text-xs font-bold text-neutral-400">
+              <span className="hidden sm:flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
                 <span className="h-1.5 w-1.5 rounded-full bg-neutral-400 animate-pulse" />
                 Saving…
               </span>
@@ -316,8 +316,8 @@ function Dashboard({ user, onLogout }: { user: AuthUser; onLogout: () => void })
             <button onClick={commit} disabled={saveState === 'saving'}
               className={`inline-flex items-center gap-2 px-4 py-2 text-sm font-black transition disabled:opacity-50 ${
                 isDirty
-                  ? 'bg-white text-black hover:bg-neutral-200'
-                  : 'bg-white/10 text-neutral-500 hover:bg-white/15 hover:text-white'
+                  ? 'bg-primary text-primary-foreground hover:bg-primary/90'
+                  : 'bg-foreground/10 text-muted-foreground hover:bg-foreground/15 hover:text-foreground'
               }`}>
               <Save size={14} /> {saveState === 'saving' ? 'Saving…' : 'Save'}
             </button>
@@ -350,7 +350,7 @@ function SidebarGroup({ group, section, navigate }: {
   return (
     <div className="mb-0.5">
       <button onClick={() => setOpen(!open)}
-        className="flex w-full items-center justify-between px-4 py-1.5 text-[10px] font-black uppercase tracking-widest text-neutral-600 hover:text-neutral-400 transition">
+        className="flex w-full items-center justify-between px-4 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:text-muted-foreground transition">
         {group.label}
         <ChevronDown size={11} className={`transition-transform duration-200 ${open ? '' : '-rotate-90'}`} />
       </button>
@@ -360,8 +360,8 @@ function SidebarGroup({ group, section, navigate }: {
             <button key={item.id} onClick={() => navigate(item.id)}
               className={`flex items-center gap-2.5 px-3 py-2.5 text-sm font-bold transition text-start rounded-sm ${
                 section === item.id
-                  ? 'bg-white text-black'
-                  : 'text-neutral-400 hover:text-white hover:bg-white/5'
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-foreground/5'
               }`}>
               {item.icon} {item.label}
             </button>
@@ -418,15 +418,15 @@ function OverviewSection({ draft, totalItems, seo, navigate }: {
         <SectionHeader title="Site Health" subtitle="Is your website ready?" />
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {health.map((h, i) => {
-            const colors = { ok: 'border-emerald-900/40 bg-emerald-950/20', warn: 'border-amber-900/40 bg-amber-950/20', info: 'border-white/10 bg-[#141414]' };
+            const colors = { ok: 'border-emerald-900/40 bg-emerald-950/20', warn: 'border-amber-900/40 bg-amber-950/20', info: 'border-border bg-card' };
             const dots   = { ok: 'bg-emerald-500', warn: 'bg-amber-400', info: 'bg-neutral-600' };
             return (
               <div key={i} className={`border p-3.5 ${colors[h.status]}`}>
                 <div className="flex items-center gap-2 mb-1.5">
                   <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${dots[h.status]}`} />
-                  <span className="text-xs font-bold text-neutral-400 uppercase tracking-wider">{h.label}</span>
+                  <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{h.label}</span>
                 </div>
-                <p className="text-sm font-bold text-white ps-3.5">{h.value}</p>
+                <p className="text-sm font-bold text-foreground ps-3.5">{h.value}</p>
                 {h.action && h.status === 'warn' && (
                   <button onClick={h.action} className="mt-2 ms-3.5 text-xs font-bold text-amber-400 hover:text-amber-300 transition underline">
                     Fix →
@@ -443,8 +443,8 @@ function OverviewSection({ draft, totalItems, seo, navigate }: {
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {quick.map((a, i) => (
             <button key={i} onClick={a.action}
-              className="flex items-center gap-2.5 border border-white/10 bg-[#141414] px-4 py-3 text-sm font-bold text-neutral-300 hover:text-white hover:border-white/25 hover:bg-white/5 transition text-start">
-              <span className="text-neutral-500">{a.icon}</span> {a.label}
+              className="flex items-center gap-2.5 border border-border bg-card px-4 py-3 text-sm font-bold text-foreground/70 hover:text-foreground hover:border-border/60 hover:bg-foreground/5 transition text-start">
+              <span className="text-muted-foreground">{a.icon}</span> {a.label}
             </button>
           ))}
         </div>
@@ -452,7 +452,7 @@ function OverviewSection({ draft, totalItems, seo, navigate }: {
 
       <section>
         <SectionHeader title="Quick Info" />
-        <div className="border border-white/10 bg-[#141414] divide-y divide-white/5">
+        <div className="border border-border bg-card divide-y divide-border/50">
           <Row label="Brand"   value={`${draft.brand.ar} / ${draft.brand.en}`} />
           <Row label="Phone"   value={draft.phone || '—'} />
           <Row label="Email"   value={draft.email || '—'} />
@@ -580,41 +580,41 @@ function MenuTableSection({ draft, setDraft, text, lang }: {
     : [];
 
   const TableRow = ({ item, catIdx, itemIdx, catTitle }: FlatItem) => (
-    <tr className="border-b border-white/5 last:border-0 hover:bg-white/[0.02] transition group">
+    <tr className="border-b border-border/50 last:border-0 hover:bg-foreground/[0.02] transition group">
       <td className="px-4 py-3 w-12">
         {item.image
-          ? <img src={item.image} alt="" className="h-10 w-10 object-cover border border-white/10"
+          ? <img src={item.image} alt="" className="h-10 w-10 object-cover border border-border"
               onError={e => { (e.target as HTMLImageElement).style.opacity = '0.2'; }} />
-          : <div className="h-10 w-10 border border-white/10 flex items-center justify-center text-neutral-700"><ImageOff size={13} /></div>
+          : <div className="h-10 w-10 border border-border flex items-center justify-center text-muted-foreground/60"><ImageOff size={13} /></div>
         }
       </td>
       <td className="px-4 py-3">
-        <p className="font-bold text-white text-sm">{item.name.ar}</p>
-        <p className="text-xs text-neutral-500">{item.name.en}</p>
+        <p className="font-bold text-foreground text-sm">{item.name.ar}</p>
+        <p className="text-xs text-muted-foreground">{item.name.en}</p>
       </td>
       <td className="px-4 py-3 hidden md:table-cell">
-        <span className="border border-white/10 px-2 py-0.5 text-xs text-neutral-500">{catTitle}</span>
+        <span className="border border-border px-2 py-0.5 text-xs text-muted-foreground">{catTitle}</span>
       </td>
       <td className="px-4 py-3 text-end tabular-nums">
-        <span className="text-sm font-black text-white">{item.price}</span>
-        <span className="text-xs text-neutral-600 ms-1">{lang === 'ar' ? 'د.أ' : 'JOD'}</span>
+        <span className="text-sm font-black text-foreground">{item.price}</span>
+        <span className="text-xs text-muted-foreground ms-1">{lang === 'ar' ? 'د.أ' : 'JOD'}</span>
       </td>
       <td className="px-4 py-3 text-center">
         <button onClick={() => toggleFeatured(catIdx, itemIdx)}
-          className={`transition ${item.featured ? 'text-amber-400' : 'text-neutral-700 hover:text-amber-400'}`}>
+          className={`transition ${item.featured ? 'text-amber-400' : 'text-muted-foreground/60 hover:text-amber-400'}`}>
           <Star size={15} fill={item.featured ? 'currentColor' : 'none'} />
         </button>
       </td>
       <td className="px-4 py-3 text-center">
         <button onClick={() => toggleVeg(catIdx, itemIdx)}
-          className={`transition ${item.vegetarian ? 'text-emerald-400' : 'text-neutral-700 hover:text-emerald-400'}`}>
+          className={`transition ${item.vegetarian ? 'text-emerald-400' : 'text-muted-foreground/60 hover:text-emerald-400'}`}>
           <Leaf size={15} fill={item.vegetarian ? 'currentColor' : 'none'} />
         </button>
       </td>
       <td className="px-4 py-3 text-end">
         <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition">
           <button onClick={() => setEditTarget({ item, catIdx, itemIdx, catTitle })}
-            className="border border-white/15 px-2.5 py-1.5 text-white hover:bg-white/10 transition">
+            className="border border-border px-2.5 py-1.5 text-foreground hover:bg-white/10 transition">
             <Edit2 size={12} />
           </button>
           <button onClick={() => deleteItem(catIdx, itemIdx)}
@@ -628,7 +628,7 @@ function MenuTableSection({ draft, setDraft, text, lang }: {
 
   const TableHead = () => (
     <thead>
-      <tr className="border-b border-white/10 text-[10px] uppercase tracking-wider text-neutral-600">
+      <tr className="border-b border-border text-[10px] uppercase tracking-wider text-muted-foreground">
         <th className="px-4 py-2.5 text-start w-12">Img</th>
         <th className="px-4 py-2.5 text-start">Item</th>
         <th className="px-4 py-2.5 text-start hidden md:table-cell">Category</th>
@@ -645,53 +645,53 @@ function MenuTableSection({ draft, setDraft, text, lang }: {
       {/* Toolbar */}
       <div className="flex items-center gap-3">
         <div className="relative flex-1 min-w-0 max-w-sm">
-          <Search size={13} className="absolute start-3 top-1/2 -translate-y-1/2 text-neutral-600" />
+          <Search size={13} className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input value={filter} onChange={e => setFilter(e.target.value)} placeholder="Search items…"
-            className="h-9 w-full border border-white/10 bg-[#141414] ps-8 pe-8 text-sm text-white outline-none focus:border-white/25 transition placeholder:text-neutral-700" />
+            className="h-9 w-full border border-border bg-card ps-8 pe-8 text-sm text-foreground outline-none focus:border-white/25 transition placeholder:text-muted-foreground/50" />
           {filter && (
-            <button onClick={() => setFilter('')} className="absolute end-2 top-1/2 -translate-y-1/2 text-neutral-600 hover:text-white">
+            <button onClick={() => setFilter('')} className="absolute end-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
               <X size={13} />
             </button>
           )}
         </div>
-        <span className="text-xs text-neutral-600 shrink-0">
+        <span className="text-xs text-muted-foreground shrink-0">
           {filter ? `${filtered.length} result${filtered.length !== 1 ? 's' : ''}` : `${allItems.length} item${allItems.length !== 1 ? 's' : ''}`}
         </span>
       </div>
 
       {/* Search results */}
       {filter ? (
-        <div className="border border-white/10 bg-[#141414] overflow-x-auto">
+        <div className="border border-border bg-card overflow-x-auto">
           <table className="w-full text-sm">
             <TableHead />
             <tbody>
               {filtered.length > 0
                 ? filtered.map(f => <TableRow key={f.item.id} {...f} />)
-                : <tr><td colSpan={7} className="px-4 py-10 text-center text-sm text-neutral-600">No results for "{filter}"</td></tr>
+                : <tr><td colSpan={7} className="px-4 py-10 text-center text-sm text-muted-foreground">No results for "{filter}"</td></tr>
               }
             </tbody>
           </table>
         </div>
       ) : draft.menu.length === 0 ? (
-        <div className="py-16 text-center border border-dashed border-white/10">
-          <UtensilsCrossed size={32} className="mx-auto mb-3 text-neutral-700" />
-          <p className="text-sm text-neutral-600">No categories yet. Add your first item.</p>
+        <div className="py-16 text-center border border-dashed border-border">
+          <UtensilsCrossed size={32} className="mx-auto mb-3 text-muted-foreground/60" />
+          <p className="text-sm text-muted-foreground">No categories yet. Add your first item.</p>
         </div>
       ) : (
         draft.menu.map((cat, catIdx) => (
-          <div key={cat.id} className="border border-white/10 bg-[#141414] overflow-x-auto">
-            <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5 bg-white/[0.03]">
-              <span className="text-xs font-black uppercase tracking-wider text-neutral-400">
+          <div key={cat.id} className="border border-border bg-card overflow-x-auto">
+            <div className="flex items-center justify-between border-b border-border px-4 py-2.5 bg-foreground/[0.03]">
+              <span className="text-xs font-black uppercase tracking-wider text-muted-foreground">
                 {text(cat.title.ar, cat.title.en)}
-                <span className="ms-2 font-normal text-neutral-700">{cat.items.length}</span>
+                <span className="ms-2 font-normal text-muted-foreground/60">{cat.items.length}</span>
               </span>
               <button onClick={() => removeCategory(catIdx)}
-                className="flex items-center gap-1 text-xs text-neutral-700 hover:text-red-400 transition">
+                className="flex items-center gap-1 text-xs text-muted-foreground/60 hover:text-red-400 transition">
                 <Trash2 size={11} /> Delete
               </button>
             </div>
             {cat.items.length === 0 ? (
-              <p className="px-4 py-5 text-center text-xs text-neutral-700">No items in this category</p>
+              <p className="px-4 py-5 text-center text-xs text-muted-foreground/60">No items in this category</p>
             ) : (
               <table className="w-full text-sm">
                 <TableHead />
@@ -739,10 +739,10 @@ function EditItemModal({ item, catIdx, itemIdx, categories, text, lang, onSave, 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="w-full max-w-lg bg-[#141414] border border-white/15 flex flex-col max-h-[90vh]" dir="ltr">
-        <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 shrink-0">
-          <h2 className="font-black text-white">Edit Item</h2>
-          <button onClick={onClose} className="text-neutral-500 hover:text-white transition"><X size={18} /></button>
+      <div className="w-full max-w-lg bg-card border border-border flex flex-col max-h-[90vh]" dir="ltr">
+        <div className="flex items-center justify-between border-b border-border px-5 py-4 shrink-0">
+          <h2 className="font-black text-foreground">Edit Item</h2>
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition"><X size={18} /></button>
         </div>
         <div className="flex-1 overflow-y-auto p-5 grid gap-4">
           <LocalizedField label="Item Name" value={form.name} onChange={v => setForm({ ...form, name: v })} />
@@ -753,17 +753,17 @@ function EditItemModal({ item, catIdx, itemIdx, categories, text, lang, onSave, 
             <div>
               <FieldLabel>Price (JOD)</FieldLabel>
               <input type="number" min={0} step={0.5} value={form.price} onChange={e => setForm({ ...form, price: Number(e.target.value) })}
-                className="h-10 w-full border border-white/10 bg-[#0a0a0a] px-3 text-white outline-none focus:border-white/30 transition" />
+                className="h-10 w-full border border-border bg-background px-3 text-foreground outline-none focus:border-ring transition" />
             </div>
             <div>
               <FieldLabel>Category</FieldLabel>
-              <select value={catIdx} disabled className="h-10 w-full border border-white/10 bg-[#0a0a0a] px-3 text-neutral-500 outline-none cursor-not-allowed">
+              <select value={catIdx} disabled className="h-10 w-full border border-border bg-background px-3 text-muted-foreground outline-none cursor-not-allowed">
                 {categories.map((c, ci) => <option key={c.id} value={ci}>{text(c.title.ar, c.title.en)}</option>)}
               </select>
             </div>
           </div>
           <div className="flex gap-5">
-            <label className="flex cursor-pointer items-center gap-2 text-sm font-bold text-white select-none">
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-bold text-foreground select-none">
               <input type="checkbox" checked={Boolean(form.featured)} onChange={e => setForm({ ...form, featured: e.target.checked })} className="h-4 w-4 accent-white" />
               <Star size={13} className="text-amber-400" /> Featured
             </label>
@@ -777,11 +777,11 @@ function EditItemModal({ item, catIdx, itemIdx, categories, text, lang, onSave, 
             <div className="grid gap-2">
               <input type="url" value={form.image} placeholder="https://…"
                 onChange={e => { setForm({ ...form, image: e.target.value }); setPreview(e.target.value); }}
-                className="h-10 w-full border border-white/10 bg-[#0a0a0a] px-3 text-sm text-white outline-none focus:border-white/30 transition placeholder:text-neutral-700" />
+                className="h-10 w-full border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-ring transition placeholder:text-muted-foreground/50" />
               <div className="flex gap-2">
                 <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleFile} />
                 <button type="button" onClick={() => fileRef.current?.click()}
-                  className="flex items-center gap-1.5 border border-white/10 px-3 py-1.5 text-xs font-bold text-neutral-400 hover:text-white hover:border-white/25 transition">
+                  className="flex items-center gap-1.5 border border-border px-3 py-1.5 text-xs font-bold text-muted-foreground hover:text-foreground hover:border-border/60 transition">
                   <Upload size={12} /> Upload
                 </button>
                 {preview && (
@@ -792,17 +792,17 @@ function EditItemModal({ item, catIdx, itemIdx, categories, text, lang, onSave, 
                 )}
               </div>
               {preview
-                ? <img src={preview} alt="" className="h-36 w-full object-cover border border-white/10"
+                ? <img src={preview} alt="" className="h-36 w-full object-cover border border-border"
                     onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-                : <p className="text-xs text-neutral-700">Recommended: 800 × 600px · JPG or PNG</p>
+                : <p className="text-xs text-muted-foreground/60">Recommended: 800 × 600px · JPG or PNG</p>
               }
             </div>
           </div>
         </div>
-        <div className="flex items-center justify-end gap-2 border-t border-white/10 px-5 py-4 shrink-0">
-          <button onClick={onClose} className="border border-white/10 px-4 py-2 text-sm font-bold text-white hover:bg-white/5 transition">Cancel</button>
+        <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-4 shrink-0">
+          <button onClick={onClose} className="border border-border px-4 py-2 text-sm font-bold text-foreground hover:bg-foreground/5 transition">Cancel</button>
           <button onClick={() => isValid && onSave(form, catIdx, itemIdx)} disabled={!isValid}
-            className="bg-white px-5 py-2 text-sm font-black text-black hover:bg-neutral-200 transition disabled:opacity-40 disabled:cursor-not-allowed">
+            className="bg-primary px-5 py-2 text-sm font-black text-primary-foreground hover:bg-primary/90 transition disabled:opacity-40 disabled:cursor-not-allowed">
             Save Changes
           </button>
         </div>
@@ -879,28 +879,28 @@ function MenuAddSection({ draft, setDraft, text, lang }: {
           <div className="grid gap-3">
             {draft.menu.length > 0 && (
               <select value={form.categoryId} onChange={e => setForm({ ...form, categoryId: e.target.value })}
-                className="h-11 w-full border border-white/10 bg-[#1c1c1c] px-3 text-white outline-none focus:border-white/30 transition">
+                className="h-11 w-full border border-border bg-muted px-3 text-foreground outline-none focus:border-ring transition">
                 <option value="">— Select category —</option>
                 {draft.menu.map(c => <option key={c.id} value={c.id}>{text(c.title.ar, c.title.en)}</option>)}
               </select>
             )}
             {!showNewCat ? (
               <button type="button" onClick={() => setShowNewCat(true)}
-                className="inline-flex items-center gap-1.5 text-sm font-bold text-neutral-300 hover:text-white transition w-fit">
+                className="inline-flex items-center gap-1.5 text-sm font-bold text-foreground/70 hover:text-foreground transition w-fit">
                 <Plus size={14} /> Add new category
               </button>
             ) : (
-              <div className="border border-white/10 bg-[#1c1c1c] p-4 grid gap-3">
+              <div className="border border-border bg-muted p-4 grid gap-3">
                 <FieldLabel>New Category Name</FieldLabel>
                 <input value={newCatName.ar} onChange={e => setNewCatName({ ...newCatName, ar: e.target.value })}
                   placeholder="الاسم بالعربي" dir="rtl"
-                  className="h-10 w-full border border-white/10 bg-[#141414] px-3 text-white outline-none focus:border-white/30 transition placeholder:text-neutral-700" />
+                  className="h-10 w-full border border-border bg-card px-3 text-foreground outline-none focus:border-ring transition placeholder:text-muted-foreground/50" />
                 <input value={newCatName.en} onChange={e => setNewCatName({ ...newCatName, en: e.target.value })}
                   placeholder="English name"
-                  className="h-10 w-full border border-white/10 bg-[#141414] px-3 text-white outline-none focus:border-white/30 transition placeholder:text-neutral-700" />
+                  className="h-10 w-full border border-border bg-card px-3 text-foreground outline-none focus:border-ring transition placeholder:text-muted-foreground/50" />
                 <div className="flex gap-2">
-                  <button type="button" onClick={addCategory} className="bg-white px-4 py-2 text-sm font-bold text-black hover:bg-neutral-200 transition">Add</button>
-                  <button type="button" onClick={() => setShowNewCat(false)} className="border border-white/10 px-4 py-2 text-sm font-bold text-white hover:bg-white/5 transition">Cancel</button>
+                  <button type="button" onClick={addCategory} className="bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:bg-primary/90 transition">Add</button>
+                  <button type="button" onClick={() => setShowNewCat(false)} className="border border-border px-4 py-2 text-sm font-bold text-foreground hover:bg-foreground/5 transition">Cancel</button>
                 </div>
               </div>
             )}
@@ -916,10 +916,10 @@ function MenuAddSection({ draft, setDraft, text, lang }: {
               <div>
                 <FieldLabel>Price (JOD)</FieldLabel>
                 <input type="number" min={0} step={0.5} value={form.price} onChange={e => setForm({ ...form, price: Number(e.target.value) })}
-                  className="h-11 w-full border border-white/10 bg-[#1c1c1c] px-3 text-white outline-none focus:border-white/30 transition" />
+                  className="h-11 w-full border border-border bg-muted px-3 text-foreground outline-none focus:border-ring transition" />
               </div>
               <div className="flex items-end gap-4 pb-1">
-                <label className="flex cursor-pointer items-center gap-2 text-sm font-bold text-white select-none">
+                <label className="flex cursor-pointer items-center gap-2 text-sm font-bold text-foreground select-none">
                   <input type="checkbox" checked={Boolean(form.featured)} onChange={e => setForm({ ...form, featured: e.target.checked })} className="h-4 w-4 accent-white" />
                   <Star size={13} className="text-amber-400" /> Featured
                 </label>
@@ -934,11 +934,11 @@ function MenuAddSection({ draft, setDraft, text, lang }: {
 
         <Card title="Item Image">
           <div className="grid gap-3">
-            <div className="flex border border-white/10">
+            <div className="flex border border-border">
               {(['url', 'upload'] as const).map(mode => (
                 <button key={mode} type="button"
                   onClick={() => { setImageMode(mode); setImagePreview(''); setForm(f => ({ ...f, image: '' })); }}
-                  className={`flex flex-1 items-center justify-center gap-2 py-2.5 text-xs font-bold uppercase tracking-wider transition ${imageMode === mode ? 'bg-white text-black' : 'bg-[#1c1c1c] text-neutral-500 hover:text-white'}`}>
+                  className={`flex flex-1 items-center justify-center gap-2 py-2.5 text-xs font-bold uppercase tracking-wider transition ${imageMode === mode ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}>
                   {mode === 'url' ? <><Link2 size={13} /> URL</> : <><Upload size={13} /> Upload</>}
                 </button>
               ))}
@@ -946,21 +946,21 @@ function MenuAddSection({ draft, setDraft, text, lang }: {
             {imageMode === 'url' ? (
               <input type="url" value={form.image} placeholder="https://…"
                 onChange={e => { setForm({ ...form, image: e.target.value }); setImagePreview(e.target.value); }}
-                className="h-11 w-full border border-white/10 bg-[#1c1c1c] px-3 text-white outline-none focus:border-white/30 transition placeholder:text-neutral-700" />
+                className="h-11 w-full border border-border bg-muted px-3 text-foreground outline-none focus:border-ring transition placeholder:text-muted-foreground/50" />
             ) : (
               <>
                 <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleFile} />
                 <button type="button" onClick={() => fileRef.current?.click()}
-                  className="flex w-full flex-col items-center gap-3 border-2 border-dashed border-white/15 bg-[#1c1c1c] py-7 hover:border-white/30 transition">
-                  <Upload size={24} className="text-neutral-500" />
-                  <span className="text-sm font-bold text-neutral-500">Click to select image</span>
-                  <span className="text-xs text-neutral-700">800 × 600px recommended</span>
+                  className="flex w-full flex-col items-center gap-3 border-2 border-dashed border-border bg-muted py-7 hover:border-border/60 transition">
+                  <Upload size={24} className="text-muted-foreground" />
+                  <span className="text-sm font-bold text-muted-foreground">Click to select image</span>
+                  <span className="text-xs text-muted-foreground/60">800 × 600px recommended</span>
                 </button>
               </>
             )}
             {(imagePreview || form.image) && (
               <div className="relative">
-                <img src={imagePreview || form.image} alt="preview" className="h-40 w-full object-cover border border-white/10"
+                <img src={imagePreview || form.image} alt="preview" className="h-40 w-full object-cover border border-border"
                   onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                 <button type="button" onClick={() => { setImagePreview(''); setForm(f => ({ ...f, image: '' })); }}
                   className="absolute top-2 end-2 bg-black/80 p-1.5 text-white hover:bg-black transition">
@@ -972,33 +972,33 @@ function MenuAddSection({ draft, setDraft, text, lang }: {
         </Card>
 
         <button type="submit" disabled={!isValid}
-          className="inline-flex items-center justify-center gap-2 bg-white px-8 py-3.5 font-black text-black hover:bg-neutral-200 transition w-full md:w-auto disabled:opacity-40 disabled:cursor-not-allowed">
+          className="inline-flex items-center justify-center gap-2 bg-primary px-8 py-3.5 font-black text-primary-foreground hover:bg-primary/90 transition w-full md:w-auto disabled:opacity-40 disabled:cursor-not-allowed">
           <UtensilsCrossed size={16} /> Add to Menu
         </button>
       </form>
 
       {/* Live preview */}
       <div className="hidden md:block">
-        <p className="mb-3 text-xs font-bold uppercase tracking-widest text-neutral-600">Live Preview</p>
-        <div className="border border-white/10 bg-[#141414] overflow-hidden sticky top-24">
-          <div className="relative h-40 bg-neutral-900 overflow-hidden">
+        <p className="mb-3 text-xs font-bold uppercase tracking-widest text-muted-foreground">Live Preview</p>
+        <div className="border border-border bg-card overflow-hidden sticky top-24">
+          <div className="relative h-40 bg-muted overflow-hidden">
             {(imagePreview || form.image)
               ? <img src={imagePreview || form.image} alt="" className="h-full w-full object-cover"
                   onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-              : <div className="flex h-full items-center justify-center text-neutral-800"><UtensilsCrossed size={32} /></div>
+              : <div className="flex h-full items-center justify-center text-muted-foreground/40"><UtensilsCrossed size={32} /></div>
             }
             {form.featured && (
-              <span className="absolute top-2 start-2 bg-black/80 px-2 py-0.5 text-[10px] font-bold text-white">★ Featured</span>
+              <span className="absolute top-2 start-2 bg-black/80 px-2 py-0.5 text-[10px] font-bold text-foreground">★ Featured</span>
             )}
           </div>
           <div className="p-4">
             <div className="flex items-start justify-between gap-2">
-              <h3 className="font-black text-white text-sm">{form.name.ar || 'اسم الصنف'}</h3>
-              <span className="shrink-0 border border-white/10 px-2 py-0.5 text-xs font-black text-white">
+              <h3 className="font-black text-foreground text-sm">{form.name.ar || 'اسم الصنف'}</h3>
+              <span className="shrink-0 border border-border px-2 py-0.5 text-xs font-black text-foreground">
                 {form.price || 0} {lang === 'ar' ? 'د.أ' : 'JOD'}
               </span>
             </div>
-            <p className="mt-1 text-xs leading-5 text-neutral-500 line-clamp-2">{form.description.ar || 'الوصف يظهر هنا'}</p>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground line-clamp-2">{form.description.ar || 'الوصف يظهر هنا'}</p>
             {form.vegetarian && (
               <span className="mt-2 inline-flex items-center gap-1 border border-emerald-800 bg-emerald-950/50 px-2 py-0.5 text-[10px] font-bold text-emerald-400">
                 <Leaf size={9} /> Vegetarian
@@ -1029,7 +1029,7 @@ function SeoSection({ seo, setSeo, data, text }: {
     const done = copied === id;
     return (
       <button onClick={() => copy(id, value)} disabled={!value.trim()}
-        className={`inline-flex items-center gap-1.5 border px-3 py-1.5 text-xs font-bold transition disabled:opacity-30 ${done ? 'border-emerald-700 text-emerald-400' : 'border-white/15 text-neutral-400 hover:text-white hover:border-white/30'}`}>
+        className={`inline-flex items-center gap-1.5 border px-3 py-1.5 text-xs font-bold transition disabled:opacity-30 ${done ? 'border-emerald-700 text-emerald-400' : 'border-border text-muted-foreground hover:text-foreground hover:border-border/60'}`}>
         {done ? <><Check size={12} /> Copied</> : <><Copy size={12} /> Copy</>}
       </button>
     );
@@ -1078,11 +1078,11 @@ function SeoSection({ seo, setSeo, data, text }: {
 
   return (
     <div className="grid gap-6 max-w-3xl">
-      <div className="flex gap-3 border border-white/10 bg-[#141414] p-4">
-        <Info size={15} className="shrink-0 text-neutral-600 mt-0.5" />
-        <p className="text-sm text-neutral-400 leading-6">
+      <div className="flex gap-3 border border-border bg-card p-4">
+        <Info size={15} className="shrink-0 text-muted-foreground mt-0.5" />
+        <p className="text-sm text-muted-foreground leading-6">
           After entering your IDs, copy each snippet and paste into{' '}
-          <strong className="text-white">Figma Make → Settings → General → Custom Code</strong>.
+          <strong className="text-foreground">Figma Make → Settings → General → Custom Code</strong>.
         </p>
       </div>
 
@@ -1090,10 +1090,10 @@ function SeoSection({ seo, setSeo, data, text }: {
         <div className="grid gap-2.5">
           {checklist.map((c, i) => (
             <div key={i} className="flex items-center gap-3 text-sm">
-              <span className={`flex h-5 w-5 shrink-0 items-center justify-center border text-[10px] font-black ${c.done ? 'border-emerald-700 bg-emerald-950/50 text-emerald-400' : 'border-white/10 text-neutral-700'}`}>
+              <span className={`flex h-5 w-5 shrink-0 items-center justify-center border text-[10px] font-black ${c.done ? 'border-emerald-700 bg-emerald-950/50 text-emerald-400' : 'border-border text-muted-foreground/60'}`}>
                 {c.done ? '✓' : '○'}
               </span>
-              <span className={c.done ? 'text-neutral-300' : 'text-neutral-600'}>{c.label}</span>
+              <span className={c.done ? 'text-foreground/70' : 'text-muted-foreground'}>{c.label}</span>
             </div>
           ))}
         </div>
@@ -1104,20 +1104,20 @@ function SeoSection({ seo, setSeo, data, text }: {
           <div>
             <div className="mb-1.5 flex items-center justify-between">
               <FieldLabel>SEO Title</FieldLabel>
-              <span className="text-xs text-neutral-700">{seo.seoTitle.length}/60</span>
+              <span className="text-xs text-muted-foreground/60">{seo.seoTitle.length}/60</span>
             </div>
             <input value={seo.seoTitle} onChange={e => setSeo({ ...seo, seoTitle: e.target.value })} maxLength={60}
               placeholder="Shesha Rooftop — شيشة روف توب | إربد"
-              className="h-11 w-full border border-white/10 bg-[#1c1c1c] px-3 text-white outline-none focus:border-white/30 transition placeholder:text-neutral-700" />
+              className="h-11 w-full border border-border bg-muted px-3 text-foreground outline-none focus:border-ring transition placeholder:text-muted-foreground/50" />
           </div>
           <div>
             <div className="mb-1.5 flex items-center justify-between">
               <FieldLabel>Meta Description</FieldLabel>
-              <span className="text-xs text-neutral-700">{seo.seoDescription.length}/155</span>
+              <span className="text-xs text-muted-foreground/60">{seo.seoDescription.length}/155</span>
             </div>
             <textarea value={seo.seoDescription} onChange={e => setSeo({ ...seo, seoDescription: e.target.value })} maxLength={155} rows={3}
               placeholder="Shesha Rooftop in Irbid — shisha, grills, mezze and rooftop vibes."
-              className="w-full border border-white/10 bg-[#1c1c1c] px-3 py-2 text-white outline-none focus:border-white/30 transition resize-none placeholder:text-neutral-700" />
+              className="w-full border border-border bg-muted px-3 py-2 text-foreground outline-none focus:border-ring transition resize-none placeholder:text-muted-foreground/50" />
           </div>
         </div>
       </Card>
@@ -1134,10 +1134,10 @@ function SeoSection({ seo, setSeo, data, text }: {
             <div key={f.key}>
               <div className="mb-1.5 flex items-center gap-2">
                 <FieldLabel>{f.label}</FieldLabel>
-                {f.badge && <span className="border border-white/10 px-1.5 py-0.5 text-[9px] font-bold text-neutral-600">{f.badge}</span>}
+                {f.badge && <span className="border border-border px-1.5 py-0.5 text-[9px] font-bold text-muted-foreground">{f.badge}</span>}
               </div>
               <input value={seo[f.key]} onChange={e => setSeo({ ...seo, [f.key]: e.target.value })} placeholder={f.hint}
-                className="h-10 w-full border border-white/10 bg-[#1c1c1c] px-3 font-mono text-sm text-white outline-none placeholder:text-neutral-700 focus:border-white/30 transition" />
+                className="h-10 w-full border border-border bg-muted px-3 font-mono text-sm text-foreground outline-none placeholder:text-muted-foreground/50 focus:border-ring transition" />
             </div>
           ))}
         </div>
@@ -1149,12 +1149,12 @@ function SeoSection({ seo, setSeo, data, text }: {
             <div key={s.id}>
               <div className="mb-2 flex items-center justify-between gap-3">
                 <div>
-                  <span className="font-mono text-sm font-bold text-white">{s.label}</span>
-                  <span className="ms-2 text-xs text-neutral-600">{s.sub}</span>
+                  <span className="font-mono text-sm font-bold text-foreground">{s.label}</span>
+                  <span className="ms-2 text-xs text-muted-foreground">{s.sub}</span>
                 </div>
                 <CopyBtn id={s.id} value={s.value} />
               </div>
-              <pre className={`min-h-10 overflow-x-auto whitespace-pre-wrap break-all border border-white/10 bg-[#0a0a0a] p-3 font-mono text-[11px] leading-5 ${s.value ? 'text-neutral-300' : 'text-neutral-700 italic'}`}>
+              <pre className={`min-h-10 overflow-x-auto whitespace-pre-wrap break-all border border-border bg-background p-3 font-mono text-[11px] leading-5 ${s.value ? 'text-foreground/70' : 'text-muted-foreground/60 italic'}`}>
                 {s.value || '(empty — configure IDs above)'}
               </pre>
             </div>
@@ -1203,10 +1203,10 @@ function SystemSection({ onReset }: { onReset: () => void }) {
     <div className="grid gap-6 max-w-2xl">
 
       {/* Theme Toggle */}
-      <section className="border border-white/10 bg-[#141414] p-5">
+      <section className="border border-border bg-card p-5">
         <div className="mb-4">
-          <h2 className="font-black text-white">Website Theme</h2>
-          <p className="text-xs text-neutral-600 mt-0.5">Controls the color palette of the public-facing website</p>
+          <h2 className="font-black text-foreground">Website Theme</h2>
+          <p className="text-xs text-muted-foreground mt-0.5">Controls the color palette of the public-facing website</p>
         </div>
         <div className="grid grid-cols-3 gap-3">
           {THEME_OPTIONS.map(opt => {
@@ -1217,8 +1217,8 @@ function SystemSection({ onReset }: { onReset: () => void }) {
                 onClick={() => switchTheme(opt.value)}
                 className={`relative flex flex-col items-center gap-3 border p-4 transition ${
                   active
-                    ? 'border-white bg-white/5'
-                    : 'border-white/10 hover:border-white/25 hover:bg-white/[0.02]'
+                    ? 'border-primary bg-primary/10'
+                    : 'border-border hover:border-border/60 hover:bg-foreground/[0.02]'
                 }`}
               >
                 {/* Mini preview card */}
@@ -1242,15 +1242,15 @@ function SystemSection({ onReset }: { onReset: () => void }) {
                 {/* Color swatches */}
                 <div className="flex items-center gap-1">
                   {opt.swatches.map((color, i) => (
-                    <span key={i} className="h-3.5 w-3.5 border border-white/10" style={{ background: color }} />
+                    <span key={i} className="h-3.5 w-3.5 border border-border" style={{ background: color }} />
                   ))}
                 </div>
-                <span className={`text-xs font-black uppercase tracking-wider ${active ? 'text-white' : 'text-neutral-500'}`}>
+                <span className={`text-xs font-black uppercase tracking-wider ${active ? 'text-foreground' : 'text-muted-foreground'}`}>
                   {opt.label}
                 </span>
                 {active && (
-                  <span className="absolute top-2 end-2 flex h-4 w-4 items-center justify-center bg-white">
-                    <Check size={10} className="text-black" />
+                  <span className="absolute top-2 end-2 flex h-4 w-4 items-center justify-center bg-primary">
+                    <Check size={10} className="text-primary-foreground" />
                   </span>
                 )}
               </button>
@@ -1258,8 +1258,8 @@ function SystemSection({ onReset }: { onReset: () => void }) {
           })}
         </div>
         {theme === 'brand' && (
-          <div className="mt-4 border border-white/10 bg-[#0a0a0a] p-3">
-            <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-neutral-600">Brand Palette</p>
+          <div className="mt-4 border border-border bg-background p-3">
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Brand Palette</p>
             <div className="flex flex-wrap gap-2">
               {[
                 { name: 'Olive', hex: '#6B6F5B' },
@@ -1269,9 +1269,9 @@ function SystemSection({ onReset }: { onReset: () => void }) {
                 { name: 'Sage', hex: '#A9AE98' },
               ].map(c => (
                 <div key={c.hex} className="flex items-center gap-1.5">
-                  <span className="h-4 w-4 border border-white/10" style={{ background: c.hex }} />
-                  <span className="text-[10px] text-neutral-500">{c.name}</span>
-                  <span className="font-mono text-[10px] text-neutral-700">{c.hex}</span>
+                  <span className="h-4 w-4 border border-border" style={{ background: c.hex }} />
+                  <span className="text-[10px] text-muted-foreground">{c.name}</span>
+                  <span className="font-mono text-[10px] text-muted-foreground/60">{c.hex}</span>
                 </div>
               ))}
             </div>
@@ -1282,12 +1282,12 @@ function SystemSection({ onReset }: { onReset: () => void }) {
       <Card title="Admin Users" subtitle="Defined in Admin.tsx — change passwords before deploying">
         <div className="grid gap-2">
           {USERS.map(u => (
-            <div key={u.username} className="flex items-center justify-between border border-white/10 bg-[#0a0a0a] px-4 py-3">
+            <div key={u.username} className="flex items-center justify-between border border-border bg-background px-4 py-3">
               <div>
-                <p className="font-bold text-white text-sm">{u.displayName}</p>
-                <p className="text-xs text-neutral-600 font-mono">{u.username}</p>
+                <p className="font-bold text-foreground text-sm">{u.displayName}</p>
+                <p className="text-xs text-muted-foreground font-mono">{u.username}</p>
               </div>
-              <span className="border border-white/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+              <span className="border border-border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                 {u.role === 'superadmin' ? 'Full Access' : 'Menu Only'}
               </span>
             </div>
@@ -1311,7 +1311,7 @@ function SystemSection({ onReset }: { onReset: () => void }) {
               <button onClick={() => { onReset(); setConfirm(false); }}
                 className="bg-red-600 px-4 py-2 text-sm font-black text-white hover:bg-red-700 transition">Yes, Reset</button>
               <button onClick={() => setConfirm(false)}
-                className="border border-white/10 px-4 py-2 text-sm font-bold text-white hover:bg-white/5 transition">Cancel</button>
+                className="border border-border px-4 py-2 text-sm font-bold text-foreground hover:bg-foreground/5 transition">Cancel</button>
             </div>
           </div>
         )}
@@ -1327,18 +1327,18 @@ function SystemSection({ onReset }: { onReset: () => void }) {
 function SectionHeader({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <div className="mb-3">
-      <h2 className="font-black text-white">{title}</h2>
-      {subtitle && <p className="text-xs text-neutral-600 mt-0.5">{subtitle}</p>}
+      <h2 className="font-black text-foreground">{title}</h2>
+      {subtitle && <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>}
     </div>
   );
 }
 
 function Card({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
-    <section className="border border-white/10 bg-[#141414] p-5">
+    <section className="border border-border bg-card p-5">
       <div className="mb-4">
-        <h2 className="font-black text-white">{title}</h2>
-        {subtitle && <p className="text-xs text-neutral-600 mt-0.5">{subtitle}</p>}
+        <h2 className="font-black text-foreground">{title}</h2>
+        {subtitle && <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>}
       </div>
       {children}
     </section>
@@ -1347,9 +1347,9 @@ function Card({ title, subtitle, children }: { title: string; subtitle?: string;
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="border border-white/10 bg-[#141414] p-4">
-      <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">{label}</p>
-      <p className="mt-1.5 text-3xl font-black text-white tabular-nums">{value}</p>
+    <div className="border border-border bg-card p-4">
+      <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{label}</p>
+      <p className="mt-1.5 text-3xl font-black text-foreground tabular-nums">{value}</p>
     </div>
   );
 }
@@ -1357,14 +1357,14 @@ function Metric({ label, value }: { label: string; value: string }) {
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex gap-3 px-4 py-3">
-      <span className="w-20 shrink-0 text-xs font-bold uppercase tracking-wider text-neutral-600">{label}</span>
-      <span className="text-sm text-neutral-300 min-w-0 break-words">{value}</span>
+      <span className="w-20 shrink-0 text-xs font-bold uppercase tracking-wider text-muted-foreground">{label}</span>
+      <span className="text-sm text-foreground/70 min-w-0 break-words">{value}</span>
     </div>
   );
 }
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
-  return <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-neutral-500">{children}</p>;
+  return <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">{children}</p>;
 }
 
 function Field({ label, value, onChange, hint }: {
@@ -1374,8 +1374,8 @@ function Field({ label, value, onChange, hint }: {
     <div>
       <FieldLabel>{label}</FieldLabel>
       <input value={value} onChange={e => onChange(e.target.value)}
-        className="h-11 w-full border border-white/10 bg-[#1c1c1c] px-3 text-white outline-none focus:border-white/30 transition" />
-      {hint && <p className="mt-1 text-xs text-neutral-700">{hint}</p>}
+        className="h-11 w-full border border-border bg-muted px-3 text-foreground outline-none focus:border-ring transition" />
+      {hint && <p className="mt-1 text-xs text-muted-foreground/60">{hint}</p>}
     </div>
   );
 }
@@ -1387,9 +1387,9 @@ function ImageUrlField({ label, value, onChange, hint }: {
     <div>
       <FieldLabel>{label}</FieldLabel>
       <input type="url" value={value} onChange={e => onChange(e.target.value)} placeholder="https://…"
-        className="h-11 w-full border border-white/10 bg-[#1c1c1c] px-3 text-white outline-none focus:border-white/30 transition placeholder:text-neutral-700" />
-      {hint && <p className="mt-1 text-xs text-neutral-600">{hint}</p>}
-      {value && <img src={value} alt="preview" className="mt-2 h-28 w-full object-cover border border-white/10"
+        className="h-11 w-full border border-border bg-muted px-3 text-foreground outline-none focus:border-ring transition placeholder:text-muted-foreground/50" />
+      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
+      {value && <img src={value} alt="preview" className="mt-2 h-28 w-full object-cover border border-border"
         onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />}
     </div>
   );
@@ -1399,7 +1399,7 @@ function LocalizedField({ label, value, onChange, textarea = false }: {
   label: string; value: { ar: string; en: string };
   onChange: (v: { ar: string; en: string }) => void; textarea?: boolean;
 }) {
-  const cls = "w-full border border-white/10 bg-[#1c1c1c] px-3 py-2 text-white outline-none focus:border-white/30 transition placeholder:text-neutral-700";
+  const cls = "w-full border border-border bg-muted px-3 py-2 text-foreground outline-none focus:border-ring transition placeholder:text-muted-foreground/50";
   return (
     <div>
       <FieldLabel>{label}</FieldLabel>
