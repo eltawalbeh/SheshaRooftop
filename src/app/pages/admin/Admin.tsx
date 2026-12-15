@@ -32,7 +32,7 @@ type Role = 'superadmin' | 'admin';
 type AuthUser = { username: string; role: Role; displayName: string };
 type Section =
   | 'overview'
-  | 'brand' | 'contact'
+  | 'brand' | 'story' | 'contact'
   | 'menu-table' | 'menu-add' | 'menu-bulk'
   | 'seo'
   | 'system';
@@ -182,7 +182,8 @@ function getNavGroups(lang: string): NavGroup[] {
       superAdminOnly: true,
       items: [
         { id: 'brand',   label: l('الهوية والصفحة الرئيسية', 'Brand & Homepage'), icon: <Building2 size={15} /> },
-        { id: 'contact', label: l('معلومات التواصل', 'Contact Info'),             icon: <Phone size={15} /> },
+        { id: 'story',   label: l('قصتنا', 'Our Story'),                          icon: <Info size={15} /> },
+        { id: 'contact', label: l('التواصل والحجز', 'Contact & Reservations'),    icon: <Phone size={15} /> },
       ],
     },
     {
@@ -231,7 +232,7 @@ function Dashboard({ user, onLogout }: { user: AuthUser; onLogout: () => void })
   const navGroups = getNavGroups(lang);
   const visibleGroups = navGroups.filter(g => !g.superAdminOnly || isSuperAdmin);
   const allowedSections: Section[] = isSuperAdmin
-    ? ['overview', 'brand', 'contact', 'menu-table', 'menu-add', 'menu-bulk', 'seo', 'system']
+    ? ['overview', 'brand', 'story', 'contact', 'menu-table', 'menu-add', 'menu-bulk', 'seo', 'system']
     : ['overview', 'menu-table', 'menu-add', 'menu-bulk'];
 
   const currentLabel = navGroups.flatMap(g => g.items).find(i => i.id === section)?.label ?? at(lang, 'نظرة عامة', 'Overview');
@@ -391,6 +392,7 @@ function Dashboard({ user, onLogout }: { user: AuthUser; onLogout: () => void })
         <main className="flex-1 p-4 md:p-6 overflow-auto">
           {section === 'overview'   && <OverviewSection draft={draft} totalItems={totalItems} seo={seo} navigate={navigate} text={text} lang={lang} />}
           {section === 'brand'      && <BrandSection draft={draft} setDraft={setDraft} text={text} />}
+          {section === 'story'      && <StorySection draft={draft} setDraft={setDraft} text={text} />}
           {section === 'contact'    && <ContactSection draft={draft} setDraft={setDraft} text={text} />}
           {section === 'menu-table' && <MenuTableSection draft={draft} setDraft={setDraft} text={text} lang={lang} />}
           {section === 'menu-add'   && <MenuAddSection draft={draft} setDraft={setDraft} text={text} lang={lang} navigate={navigate} />}
@@ -548,8 +550,6 @@ function BrandSection({ draft, setDraft, text }: {
           <LocalizedField label="Tagline"          value={draft.tagline}     onChange={v => setDraft({ ...draft, tagline: v })} />
           <LocalizedField label="Hero Title"       value={draft.heroTitle}   onChange={v => setDraft({ ...draft, heroTitle: v })} />
           <LocalizedField label="Hero Subtitle"    value={draft.heroSubtitle} onChange={v => setDraft({ ...draft, heroSubtitle: v })} textarea />
-          <LocalizedField label="Story Title"      value={draft.storyTitle}  onChange={v => setDraft({ ...draft, storyTitle: v })} />
-          <LocalizedField label="Story Text"       value={draft.story}       onChange={v => setDraft({ ...draft, story: v })} textarea />
           <LocalizedField label={text('ملاحظة أسفل عنوان القائمة', 'Menu Page Subtitle')} value={draft.menuSubtitle ?? { ar: '', en: '' }} onChange={v => setDraft({ ...draft, menuSubtitle: v })} textarea />
         </div>
       </Card>
@@ -557,6 +557,26 @@ function BrandSection({ draft, setDraft, text }: {
         <div className="grid gap-4">
           <ImageUrlField label="Hero Image URL" hint="Recommended: 1800 × 900px" value={draft.heroImage} onChange={v => setDraft({ ...draft, heroImage: v })} />
           <Field label="Instagram URL" value={draft.instagram} onChange={v => setDraft({ ...draft, instagram: v })} />
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════
+   OUR STORY
+═══════════════════════════════════════════ */
+
+function StorySection({ draft, setDraft, text }: {
+  draft: RestaurantData; setDraft: (d: RestaurantData) => void;
+  text: (ar: string, en: string) => string;
+}) {
+  return (
+    <div className="grid gap-6 max-w-3xl">
+      <Card title={text('قصتنا', 'Our Story')} subtitle={text('تظهر في الصفحة الرئيسية وصفحة قصتنا', 'Displayed on the homepage and About page')}>
+        <div className="grid gap-4 md:grid-cols-2">
+          <LocalizedField label="Story Title" value={draft.storyTitle} onChange={v => setDraft({ ...draft, storyTitle: v })} />
+          <LocalizedField label="Story Text"  value={draft.story}      onChange={v => setDraft({ ...draft, story: v })} textarea />
         </div>
       </Card>
     </div>
@@ -586,6 +606,24 @@ function ContactSection({ draft, setDraft, text }: {
           </div>
           <Field label="Email" value={draft.email} onChange={v => setDraft({ ...draft, email: v })} />
         </div>
+      </Card>
+      <Card title={text('نموذج الحجز', 'Reservation Form')} subtitle={text('تحكم في ظهور نموذج "احجز طاولة" في صفحة التواصل', 'Control whether the "Reserve a Table" form appears on the contact page')}>
+        <button
+          type="button"
+          onClick={() => setDraft({ ...draft, showReservation: !draft.showReservation })}
+          className={`flex items-center gap-3 rounded-sm border px-4 py-3 text-sm font-bold transition ${
+            (draft.showReservation ?? true)
+              ? 'border-emerald-700 bg-emerald-950/40 text-emerald-400'
+              : 'border-border bg-foreground/[0.03] text-muted-foreground'
+          }`}
+        >
+          <span className={`flex h-5 w-9 items-center rounded-full transition-colors ${(draft.showReservation ?? true) ? 'bg-emerald-500' : 'bg-muted-foreground/30'}`}>
+            <span className={`mx-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${(draft.showReservation ?? true) ? 'translate-x-4' : 'translate-x-0'}`} />
+          </span>
+          {(draft.showReservation ?? true)
+            ? text('نموذج الحجز ظاهر للزوار', 'Reservation form is visible to visitors')
+            : text('نموذج الحجز مخفي', 'Reservation form is hidden')}
+        </button>
       </Card>
     </div>
   );

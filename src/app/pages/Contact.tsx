@@ -113,7 +113,7 @@ export function Contact() {
           </a>
         </section>
 
-        <form
+        {(data.showReservation ?? true) && <form
           onSubmit={(e) => { e.preventDefault(); setSent(true); }}
           className="border border-border bg-card p-5"
           aria-label={text('نموذج الحجز', 'Reservation form')}
@@ -146,7 +146,7 @@ export function Contact() {
               {text('تم تسجيل الطلب بنجاح.', 'Request saved successfully.')}
             </p>
           )}
-        </form>
+        </form>}
       </div>
     </>
   );

@@ -127,8 +127,8 @@ export function Home() {
         </div>
       </section>
 
-      {/* Featured dishes */}
-      <section className="mx-auto max-w-7xl px-4 py-16 md:px-8">
+      {/* Featured dishes — hidden when nothing is marked featured */}
+      {featured.length > 0 && <section className="mx-auto max-w-7xl px-4 py-16 md:px-8">
         <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
             <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">
@@ -148,7 +148,7 @@ export function Home() {
         <div className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3">
           {featured.map((item) => <MenuCard key={item.id} item={item} />)}
         </div>
-      </section>
+      </section>}
 
       {/* Story section */}
       <section className="bg-card px-4 py-16 md:px-8 border-t border-border">
