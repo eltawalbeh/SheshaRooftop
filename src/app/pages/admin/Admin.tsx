@@ -1,3 +1,4 @@
+import { supabase, projectUrl } from '../../utils/supabase-db';
 import { Link } from 'react-router';
 import { ThemeLogo } from '../../components/ThemeLogo';
 import { useState, useRef, useEffect } from 'react';
@@ -19,7 +20,6 @@ import {
 import {
   saveRestaurantData, saveSeoConfig, fetchSeoConfig,
   saveThemeToApi,
-  getAdminToken,
   testServerConnection, type ConnectionStatus,
   type SeoConfig,
 } from '../../utils/api';
@@ -42,13 +42,6 @@ type SaveState = 'idle' | 'saving' | 'saved';
    CONSTANTS & AUTH
 ═══════════════════════════════════════════ */
 
-// ⚠ Change these credentials before deploying to production
-const USERS: { username: string; password: string; role: Role; displayName: string }[] = [
-  { username: 'superadmin', password: 'shesha@2026', role: 'superadmin', displayName: 'Super Admin' },
-  { username: 'admin',      password: 'menu@2026',   role: 'admin',      displayName: 'Admin' },
-];
-
-const AUTH_KEY = 'shesha_admin_session_v1';
 const SEO_KEY  = 'shesha_seo_config_v1'; // local cache key
 const defaultSeo: SeoConfig = {
   gtmId: '', ga4Id: '', metaPixelId: '',
@@ -56,12 +49,6 @@ const defaultSeo: SeoConfig = {
   seoTitle: '', seoDescription: '',
 };
 
-function loadSession(): AuthUser | null {
-  try { const r = sessionStorage.getItem(AUTH_KEY); return r ? JSON.parse(r) : null; }
-  catch { return null; }
-}
-function saveSession(u: AuthUser) { sessionStorage.setItem(AUTH_KEY, JSON.stringify(u)); }
-function clearSession() { sessionStorage.removeItem(AUTH_KEY); }
 function loadSeo(): SeoConfig {
   try { const r = localStorage.getItem(SEO_KEY); return r ? { ...defaultSeo, ...JSON.parse(r) } : defaultSeo; }
   catch { return defaultSeo; }
@@ -80,29 +67,85 @@ export function Admin() {
 }
 
 function AdminShell() {
-  const [user, setUser] = useState<AuthUser | null>(loadSession);
-  if (!user) return <LoginScreen onLogin={(u) => { saveSession(u); setUser(u); }} />;
-  return <Dashboard user={user} onLogout={() => { clearSession(); setUser(null); }} />;
+  const { lang } = useRestaurant();
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [checking, setChecking] = useState(true);
+  const [notice, setNotice] = useState('');
+  useEffect(() => {
+    let revision = 0;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      const id = ++revision;
+      if (!session) {
+        setUser(null);
+        setChecking(false);
+        return;
+      }
+      setTimeout(async () => {
+        if (id !== revision) return;
+        const { data, error } = await supabase.rpc('shesha_is_owner');
+        if (id !== revision) return;
+        if (error || data !== true) {
+          setUser(null);
+          setNotice(error ? error.message : at(lang, 'هذا البريد غير مخوّل بالإدارة.', 'This email has no admin access.'));
+          await supabase.auth.signOut({ scope: 'local' });
+        } else {
+          setNotice('');
+          setUser({ username: session.user.email || '', role: 'superadmin', displayName: 'Super Admin' });
+        }
+        if (id === revision) setChecking(false);
+      }, 0);
+    });
+    return () => { revision++; subscription.unsubscribe(); };
+  }, [lang]);
+  if (checking) return <div className="p-10 text-center">{at(lang,'جارٍ التحقق…','Checking access…')}</div>;
+  if (!user) return <LoginScreen notice={notice} />;
+  return <Dashboard user={user} onLogout={async () => {
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
+    if (error) window.alert(error.message);
+  }} />;
 }
 
-/* ═══════════════════════════════════════════
-   LOGIN
-═══════════════════════════════════════════ */
-
-function LoginScreen({ onLogin }: { onLogin: (u: AuthUser) => void }) {
+function LoginScreen({ notice }: { notice: string }) {
   const { lang } = useRestaurant();
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [show, setShow] = useState(false);
-  const [error, setError] = useState('');
-
-  function handleSubmit(e: React.FormEvent) {
+  const [email, setEmail] = useState('');
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [token, setToken] = useState('');
+  const [message, setMessage] = useState('');
+  const error = message || (!sent && notice);
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const match = USERS.find(u => u.username === username.trim() && u.password === password);
-    if (!match) { setError(at(lang, 'اسم المستخدم أو كلمة المرور غير صحيحة', 'Incorrect username or password')); return; }
-    onLogin({ username: match.username, role: match.role, displayName: match.displayName });
+    if (busy) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      const address = email.trim().toLowerCase();
+      if (!sent) {
+        const { error } = await supabase.auth.signInWithOtp({
+          email: address, options: { emailRedirectTo: window.location.origin + '/admin' },
+        });
+        if (error) throw error;
+        setSent(true);
+      } else {
+        const code = token.trim();
+        if (/^\d{6,10}$/.test(code)) {
+          const { error } = await supabase.auth.verifyOtp({ email: address, token: code, type: 'email' });
+          if (error) throw error;
+        } else {
+          const link = new URL(code);
+          const hash = link.searchParams.get('token');
+          if (link.origin !== projectUrl || link.pathname !== '/auth/v1/verify' || !hash ||
+              !['signup','magiclink','email'].includes(link.searchParams.get('type') || '')) {
+            throw new Error(at(lang,'رابط التحقق غير صالح.', 'Invalid verification link.'));
+          }
+          const { error } = await supabase.auth.verifyOtp({ token_hash: hash, type: 'email' });
+          if (error) throw error;
+        }
+      }
+    } catch (err: any) {
+      setMessage(err.message || 'Sign-in failed');
+    } finally { setBusy(false); }
   }
-
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
       <div className="w-full max-w-sm">
@@ -119,37 +162,25 @@ function LoginScreen({ onLogin }: { onLogin: (u: AuthUser) => void }) {
             </div>
           )}
           <form onSubmit={handleSubmit} className="grid gap-4">
-            <div>
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                {at(lang, 'اسم المستخدم', 'Username')}
+            <label className="grid gap-2 text-sm font-bold">
+              {at(lang,'البريد الإلكتروني','Email')}
+              <input type="email" dir="ltr" autoComplete="email" required readOnly={sent} value={email}
+                onChange={e => setEmail(e.target.value)} className="h-11 border border-border bg-background px-3" />
+            </label>
+            {sent && <>
+              <p className="text-sm text-muted-foreground">{at(lang,
+                'أدخل الرمز من الإيميل. إذا وصلك زر تأكيد، انسخ رابطه دون فتحه والصقه هنا.',
+                'Enter the emailed code. If you received a confirmation button, copy its link without opening it and paste it here.')}</p>
+              <label className="grid gap-2 text-sm font-bold">
+                {at(lang,'رمز أو رابط التحقق','Code or confirmation link')}
+                <input dir="ltr" autoComplete="one-time-code" required value={token} autoFocus
+                  onChange={e => setToken(e.target.value)} className="h-11 border border-border bg-background px-3" />
               </label>
-              <div className="relative">
-                <User size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                <input value={username} onChange={e => setUsername(e.target.value)}
-                  placeholder={at(lang, 'اسم المستخدم', 'username')}
-                  className="h-11 w-full border border-border bg-background ps-9 pe-3 text-foreground outline-none focus:border-ring transition placeholder:text-muted-foreground/50"
-                  autoComplete="username" />
-              </div>
-            </div>
-            <div>
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                {at(lang, 'كلمة المرور', 'Password')}
-              </label>
-              <div className="relative">
-                <Lock size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                <input type={show ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="h-11 w-full border border-border bg-background ps-9 pe-10 text-foreground outline-none focus:border-ring transition placeholder:text-muted-foreground/50"
-                  autoComplete="current-password" />
-                <button type="button" onClick={() => setShow(!show)}
-                  className="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition">
-                  {show ? <EyeOff size={14} /> : <Eye size={14} />}
-                </button>
-              </div>
-            </div>
-            <button type="submit"
-              className="mt-1 h-11 w-full bg-primary font-black text-primary-foreground hover:bg-primary/90 transition text-sm">
-              {at(lang, 'تسجيل الدخول', 'Sign In')}
+              <button type="button" disabled={busy} onClick={() => { setSent(false); setToken(''); setMessage(''); }}
+                className="text-sm underline">{at(lang,'تغيير البريد أو إعادة الإرسال','Change email or resend')}</button>
+            </>}
+            <button type="submit" disabled={busy} className="h-11 bg-primary font-bold text-primary-foreground disabled:opacity-50">
+              {busy ? '…' : sent ? at(lang,'تسجيل الدخول','Sign in') : at(lang,'إرسال رسالة التحقق','Send verification email')}
             </button>
           </form>
         </div>
@@ -266,12 +297,12 @@ function Dashboard({ user, onLogout }: { user: AuthUser; onLogout: () => void })
   async function commit() {
     setSaveState('saving');
     setSaveError('');
-    const token = getAdminToken();
+
 
     // Save to API (source of truth)
     const [dataResult, seoResult] = await Promise.all([
-      saveRestaurantData(draft, token),
-      saveSeoConfig(seo, token),
+      saveRestaurantData(draft),
+      saveSeoConfig(seo),
     ]);
 
     if (!dataResult.ok || !seoResult.ok) {
@@ -404,7 +435,7 @@ function Dashboard({ user, onLogout }: { user: AuthUser; onLogout: () => void })
               setDraft(defaultRestaurantData);
               setSavedDataSnap(JSON.stringify(defaultRestaurantData));
               // Push reset to Supabase
-              await saveRestaurantData(defaultRestaurantData, getAdminToken());
+              await saveRestaurantData(defaultRestaurantData);
             }} />
           )}
         </main>
@@ -2063,120 +2094,13 @@ const THEME_OPTIONS: { value: SiteTheme; labelAr: string; label: string; swatche
   },
 ];
 
-const CREATE_TABLE_SQL = `-- Run this once in Supabase SQL Editor, then click Test Connection
-CREATE TABLE IF NOT EXISTS public.kv_store_cf64f9a2 (
-  key  TEXT NOT NULL PRIMARY KEY,
-  value JSONB NOT NULL
-);
-ALTER TABLE public.kv_store_cf64f9a2 DISABLE ROW LEVEL SECURITY;
-GRANT ALL ON public.kv_store_cf64f9a2 TO anon, authenticated;`;
-
-const SQL_EDITOR_URL = 'https://supabase.com/dashboard/project/dasakxixhajbuaiunsrp/sql/new';
-
 function ConnectionResult({ status, onRetest }: { status: ConnectionStatus; onRetest: () => void }) {
-  const [copied, setCopied] = useState(false);
-
-  function copySql() {
-    const el = document.createElement('textarea');
-    el.value = CREATE_TABLE_SQL;
-    el.style.position = 'fixed';
-    el.style.opacity = '0';
-    document.body.appendChild(el);
-    el.select();
-    document.execCommand('copy');
-    document.body.removeChild(el);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
-  }
-
-  if (status.state === 'ok') {
-    return (
-      <div className="mt-4 flex items-center gap-3 border border-emerald-800/40 bg-emerald-950/20 text-emerald-300 p-4">
-        <CheckCircle2 size={18} className="shrink-0" />
-        <p className="text-sm font-bold">Connected — saves go directly to Supabase</p>
-      </div>
-    );
-  }
-
-  if (status.state === 'no-table') {
-    return (
-      <div className="mt-4 border border-amber-800/40 bg-amber-950/20 text-amber-200 p-4 space-y-4">
-        <div className="flex items-start gap-3">
-          <ServerCrash size={18} className="shrink-0 mt-0.5 text-amber-400" />
-          <div>
-            <p className="text-sm font-bold text-amber-300">Database table missing — 3 steps to fix</p>
-            <p className="text-xs mt-1 opacity-80">The table <code className="font-mono bg-black/20 px-1">kv_store_cf64f9a2</code> doesn't exist in your Supabase project yet.</p>
-          </div>
-        </div>
-
-        {/* Step 1 */}
-        <div className="space-y-2">
-          <p className="text-xs font-bold uppercase tracking-widest text-amber-400">Step 1 — Open Supabase SQL Editor</p>
-          <a
-            href={SQL_EDITOR_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-black font-bold text-sm px-4 py-2.5 transition"
-          >
-            <ExternalLink size={14} /> Open SQL Editor ↗
-          </a>
-        </div>
-
-        {/* Step 2 */}
-        <div className="space-y-2">
-          <p className="text-xs font-bold uppercase tracking-widest text-amber-400">Step 2 — Paste & Run this SQL</p>
-          <div className="relative">
-            <pre className="bg-black/40 border border-amber-800/30 text-amber-100 text-xs font-mono p-3 overflow-x-auto whitespace-pre leading-relaxed">{CREATE_TABLE_SQL}</pre>
-            <button
-              onClick={copySql}
-              className="absolute top-2 end-2 inline-flex items-center gap-1.5 bg-amber-500/20 hover:bg-amber-500/40 border border-amber-500/30 text-amber-300 text-xs font-bold px-2.5 py-1.5 transition"
-            >
-              {copied ? <><Check size={11} /> Copied!</> : <><Copy size={11} /> Copy</>}
-            </button>
-          </div>
-          <p className="text-xs opacity-70">Click the green <strong>Run</strong> button in Supabase after pasting.</p>
-        </div>
-
-        {/* Step 3 */}
-        <div className="space-y-2">
-          <p className="text-xs font-bold uppercase tracking-widest text-amber-400">Step 3 — Come back and test</p>
-          <button
-            onClick={onRetest}
-            className="inline-flex items-center gap-2 border border-amber-500/40 text-amber-300 hover:bg-amber-500/10 font-bold text-sm px-4 py-2 transition"
-          >
-            <RefreshCw size={13} /> Test Connection Again
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // rls or generic error
-  return (
-    <div className="mt-4 border border-red-800/40 bg-red-950/20 text-red-300 p-4 space-y-3">
-      <div className="flex items-start gap-3">
-        <ServerCrash size={18} className="shrink-0 mt-0.5" />
-        <div>
-          <p className="text-sm font-bold">{status.state === 'rls' ? 'Access blocked by RLS' : 'Error'}</p>
-          <p className="text-xs mt-1 opacity-80 font-mono">{status.message}</p>
-        </div>
-      </div>
-      {status.state === 'rls' && (
-        <div className="space-y-2">
-          <p className="text-xs opacity-80">Run this in the Supabase SQL Editor to fix permissions:</p>
-          <div className="relative">
-            <pre className="bg-black/40 border border-red-800/30 text-red-100 text-xs font-mono p-3 overflow-x-auto">{`ALTER TABLE public.kv_store_cf64f9a2 DISABLE ROW LEVEL SECURITY;\nGRANT ALL ON public.kv_store_cf64f9a2 TO anon, authenticated;`}</pre>
-          </div>
-          <a href={SQL_EDITOR_URL} target="_blank" rel="noreferrer"
-            className="inline-flex items-center gap-1.5 text-xs text-red-300 underline">
-            <ExternalLink size={11} /> Open SQL Editor
-          </a>
-        </div>
-      )}
-    </div>
-  );
+  return <div role="status" className="mt-4 text-sm">
+    {status.state === 'ok' ? <p className="text-green-600">{status.message}</p> :
+      <><p className="text-red-500">{status.message}</p>
+        <button className="underline" onClick={onRetest}>Retry</button></>}
+  </div>;
 }
-
 function SystemSection({ onReset, lang }: { onReset: () => void; lang: string }) {
   const [confirm, setConfirm] = useState(false);
   const [theme, setTheme] = useState<SiteTheme>(loadTheme);
@@ -2186,10 +2110,7 @@ function SystemSection({ onReset, lang }: { onReset: () => void; lang: string })
   function switchTheme(t: SiteTheme) {
     setTheme(t);
     applyTheme(t);
-    // Persist theme to Supabase (fire-and-forget)
-    import('../../utils/api').then(({ saveThemeToApi, getAdminToken: tok }) => {
-      saveThemeToApi(t, tok()).catch(() => {});
-    });
+    void saveThemeToApi(t).then(result => { if (!result.ok) window.alert(result.error); });
   }
 
   async function runConnectionTest() {
@@ -2301,23 +2222,8 @@ function SystemSection({ onReset, lang }: { onReset: () => void; lang: string })
         {connStatus && <ConnectionResult status={connStatus} onRetest={runConnectionTest} />}
       </section>
 
-      <Card title={at(lang, 'مستخدمو الإدارة', 'Admin Users')} subtitle={at(lang, 'معرّف في Admin.tsx — غيّر كلمات المرور قبل النشر', 'Defined in Admin.tsx — change passwords before deploying')}>
-        <div className="grid gap-2">
-          {USERS.map(u => (
-            <div key={u.username} className="flex items-center justify-between border border-border bg-background px-4 py-3">
-              <div>
-                <p className="font-bold text-foreground text-sm">{u.displayName}</p>
-                <p className="text-xs text-muted-foreground font-mono">{u.username}</p>
-              </div>
-              <span className="border border-border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                {u.role === 'superadmin' ? at(lang, 'وصول كامل', 'Full Access') : at(lang, 'القائمة فقط', 'Menu Only')}
-              </span>
-            </div>
-          ))}
-        </div>
-        <p className="mt-3 flex items-center gap-1.5 text-xs text-amber-500">
-          <AlertTriangle size={12} /> Passwords are in source code. Connect a backend for production auth.
-        </p>
+      <Card title={at(lang, 'صلاحيات الإدارة', 'Admin access')} subtitle={at(lang, 'الدخول بالبريد المعتمد عبر Supabase Auth', 'Verified owner access via Supabase Auth')}>
+        <p className="text-sm">Super Admin</p>
       </Card>
 
       <Card title={at(lang, 'إعادة إلى الإعدادات الافتراضية', 'Reset to Defaults')} subtitle={at(lang, 'يستعيد جميع المحتوى إلى البيانات التجريبية الأصلية', 'Restores all content to the original demo data')}>

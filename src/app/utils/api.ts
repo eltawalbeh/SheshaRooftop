@@ -8,16 +8,6 @@ const DATA_KEY  = 'restaurant:data';
 const SEO_KEY   = 'restaurant:seo';
 const THEME_KEY = 'restaurant:theme';
 
-// ── Admin token (kept for backward-compat, no longer used for auth) ───────
-export const ADMIN_TOKEN_KEY     = 'shesha_admin_token_v1';
-export const DEFAULT_ADMIN_TOKEN = 'change-me';
-export function getAdminToken(): string {
-  return localStorage.getItem(ADMIN_TOKEN_KEY) || DEFAULT_ADMIN_TOKEN;
-}
-export function setAdminToken(token: string) {
-  localStorage.setItem(ADMIN_TOKEN_KEY, token);
-}
-
 // ── Helpers ───────────────────────────────────────────────────────────────
 async function safeGet<T>(key: string): Promise<T | null> {
   try {
@@ -36,7 +26,7 @@ async function safeSet(key: string, value: any): Promise<{ ok: boolean; error?: 
   } catch (e: any) {
     const msg: string = e?.message ?? String(e);
     if (msg.includes('permission') || msg.includes('policy') || msg.includes('rls') || msg.includes('42501')) {
-      return { ok: false, error: 'Permission denied — enable anon access on the kv_store table in Supabase → Table Editor → RLS.' };
+      return { ok: false, error: 'Permission denied. Sign in with the authorized owner email.' };
     }
     return { ok: false, error: `Database error: ${msg}` };
   }
@@ -49,7 +39,6 @@ export async function fetchRestaurantData(): Promise<RestaurantData | null> {
 
 export async function saveRestaurantData(
   data: RestaurantData,
-  _token?: string,
 ): Promise<{ ok: boolean; error?: string }> {
   return safeSet(DATA_KEY, data);
 }
@@ -67,7 +56,6 @@ export async function fetchSeoConfig(): Promise<SeoConfig | null> {
 
 export async function saveSeoConfig(
   seo: SeoConfig,
-  _token?: string,
 ): Promise<{ ok: boolean; error?: string }> {
   return safeSet(SEO_KEY, seo);
 }
@@ -80,7 +68,6 @@ export async function fetchThemeFromApi(): Promise<string | null> {
 
 export async function saveThemeToApi(
   theme: string,
-  _token?: string,
 ): Promise<{ ok: boolean; error?: string }> {
   return safeSet(THEME_KEY, { theme });
 }
@@ -95,7 +82,7 @@ export async function uploadMediaFile(
 
     const { error: uploadError } = await supabase.storage
       .from(MEDIA_BUCKET)
-      .upload(path, file, { contentType: file.type, upsert: true });
+      .upload(path, file, { contentType: file.type, upsert: false });
 
     if (uploadError) return { error: `Storage error: ${uploadError.message}` };
 
@@ -124,7 +111,7 @@ export async function testServerConnection(): Promise<ConnectionStatus> {
     if (!val) {
       return { state: 'error', message: 'Write succeeded but read returned nothing.' };
     }
-    return { state: 'ok', message: 'Connected! All saves will now persist to Supabase.' };
+    return { state: 'ok', message: 'Supabase read and write test passed.' };
   } catch (e: any) {
     const msg: string = e?.message ?? String(e);
     if (msg.includes('schema cache') || msg.includes('does not exist') || msg.includes('relation') || msg.includes('undefined')) {
