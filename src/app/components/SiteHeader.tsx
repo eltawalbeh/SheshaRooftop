@@ -2,6 +2,7 @@ import { Link, NavLink } from 'react-router';
 import { Menu as MenuIcon, X } from 'lucide-react';
 import { useState } from 'react';
 import { useRestaurant } from '../context/RestaurantContext';
+import SheshaLogo from '../../imports/SheshaLogo';
 
 const navItems = [
   { to: '/', ar: 'الرئيسية', en: 'Home' },
@@ -11,7 +12,7 @@ const navItems = [
 ];
 
 export function SiteHeader() {
-  const { data, text, lang, setLang } = useRestaurant();
+  const { text, lang, setLang } = useRestaurant();
   const [open, setOpen] = useState(false);
 
   const nav = (
@@ -34,18 +35,15 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[#0a0a0a]/90 backdrop-blur-xl">
       <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between px-4 md:px-8">
-        <Link to="/" className="flex items-center gap-3">
-          <span>
-            <span
-              className="block text-2xl text-white leading-none"
-              style={{ fontFamily: "'Scheherazade New', serif", fontWeight: 700 }}
-            >
-              {text(data.brand.ar, data.brand.en)}
-            </span>
-            <span className="block text-[10px] font-bold tracking-[0.2em] text-neutral-600 uppercase">
-              {lang === 'ar' ? 'SHESHA ROOFTOP' : data.brand.ar}
-            </span>
-          </span>
+
+        {/* Logo */}
+        <Link to="/" className="flex items-center">
+          <SheshaLogo
+            type="Logo"
+            logo="H"
+            emblem="W"
+            className="relative h-[44px] w-[134px]"
+          />
         </Link>
 
         <div className="hidden items-center gap-3 md:flex">
