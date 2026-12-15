@@ -6,7 +6,7 @@ import { SiteFooter } from '../components/SiteFooter';
 export function Root() {
   return (
     <RestaurantProvider>
-      <div className="min-h-screen bg-white text-black">
+      <div className="min-h-screen bg-[#0a0a0a] text-white">
         <SiteHeader />
         <main>
           <Outlet />

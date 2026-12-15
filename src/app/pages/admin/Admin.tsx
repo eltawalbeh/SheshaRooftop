@@ -41,13 +41,13 @@ function AdminShell() {
   ];
 
   return (
-    <div className="flex min-h-screen bg-neutral-50" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+    <div className="flex min-h-screen bg-[#0a0a0a]" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
 
       {/* ── Sidebar ── */}
-      <aside className="hidden w-64 shrink-0 flex-col border-e border-black/10 bg-white md:flex">
-        <div className="border-b border-black/10 px-6 py-5">
+      <aside className="hidden w-64 shrink-0 flex-col border-e border-white/10 bg-[#0d0d0d] md:flex">
+        <div className="border-b border-white/10 px-6 py-5">
           <p
-            className="text-2xl leading-none text-black"
+            className="text-2xl leading-none text-white"
             style={{ fontFamily: "'Scheherazade New', serif", fontWeight: 700 }}
           >
             {text(draft.brand.ar, draft.brand.en)}
@@ -62,8 +62,8 @@ function AdminShell() {
               onClick={() => setSection(item.id)}
               className={`flex items-center gap-3 px-4 py-3 text-sm font-bold transition text-start ${
                 section === item.id
-                  ? 'bg-black text-white'
-                  : 'text-neutral-600 hover:bg-neutral-100 hover:text-black'
+                  ? 'bg-white text-black'
+                  : 'text-neutral-500 hover:bg-white/5 hover:text-white'
               }`}
             >
               {item.icon}
@@ -72,14 +72,14 @@ function AdminShell() {
           ))}
         </nav>
 
-        <div className="mt-auto border-t border-black/10 p-4 flex flex-col gap-2">
+        <div className="mt-auto border-t border-white/10 p-4 flex flex-col gap-2">
           <button
             onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
-            className="w-full border border-black/20 py-2 text-sm font-bold text-black hover:bg-neutral-50 transition"
+            className="w-full border border-white/20 py-2 text-sm font-bold text-white hover:bg-white/5 transition"
           >
             {lang === 'ar' ? 'English' : 'عربي'}
           </button>
-          <Link to="/" className="block w-full border border-black/20 py-2 text-center text-sm font-bold text-black hover:bg-neutral-50 transition">
+          <Link to="/" className="block w-full border border-white/20 py-2 text-center text-sm font-bold text-white hover:bg-white/5 transition">
             {text('عرض الموقع', 'View Site')}
           </Link>
         </div>
@@ -89,10 +89,10 @@ function AdminShell() {
       <div className="flex flex-1 flex-col">
 
         {/* Top bar */}
-        <header className="border-b border-black/10 bg-white px-6 py-4 flex items-center justify-between gap-3">
+        <header className="border-b border-white/10 bg-[#0d0d0d] px-6 py-4 flex items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-neutral-400">{text('لوحة الإدارة', 'Admin Dashboard')}</p>
-            <h1 className="text-xl font-black">{nav.find((n) => n.id === section)?.label}</h1>
+            <p className="text-xs font-bold uppercase tracking-widest text-neutral-600">{text('لوحة الإدارة', 'Admin Dashboard')}</p>
+            <h1 className="text-xl font-black text-white">{nav.find((n) => n.id === section)?.label}</h1>
           </div>
           <div className="flex gap-2">
             {saved && (
@@ -102,7 +102,7 @@ function AdminShell() {
             )}
             <button
               onClick={commit}
-              className="inline-flex items-center gap-2 bg-black px-5 py-2 font-bold text-white hover:bg-neutral-800 transition"
+              className="inline-flex items-center gap-2 bg-white px-5 py-2 font-bold text-black hover:bg-neutral-200 transition"
             >
               <Save size={16} /> {text('حفظ التعديلات', 'Save Changes')}
             </button>
@@ -110,13 +110,13 @@ function AdminShell() {
         </header>
 
         {/* Mobile nav */}
-        <div className="flex gap-1 overflow-x-auto border-b border-black/10 bg-white px-4 pb-0 md:hidden">
+        <div className="flex gap-1 overflow-x-auto border-b border-white/10 bg-[#0d0d0d] px-4 pb-0 md:hidden">
           {nav.map((item) => (
             <button
               key={item.id}
               onClick={() => setSection(item.id)}
               className={`shrink-0 flex items-center gap-2 px-3 py-3 text-xs font-bold border-b-2 transition whitespace-nowrap ${
-                section === item.id ? 'border-black text-black' : 'border-transparent text-neutral-400'
+                section === item.id ? 'border-white text-white' : 'border-transparent text-neutral-600'
               }`}
             >
               {item.icon}{item.label}
@@ -178,7 +178,7 @@ function OverviewSection({
       <div>
         <button
           onClick={onReset}
-          className="inline-flex items-center gap-2 border border-black/20 px-5 py-3 font-bold text-black hover:bg-neutral-100 transition"
+          className="inline-flex items-center gap-2 border border-white/20 px-5 py-3 font-bold text-white hover:bg-white/5 transition"
         >
           <RotateCcw size={16} /> {text('إرجاع البيانات الافتراضية', 'Reset to defaults')}
         </button>
@@ -248,13 +248,13 @@ function MenuPublicSection({
   return (
     <div className="grid gap-6">
       {/* Category tabs */}
-      <div className="flex gap-0 overflow-x-auto border-b border-black/10 bg-white -mx-6 px-6">
+      <div className="flex gap-0 overflow-x-auto border-b border-white/10 bg-[#141414] -mx-6 px-6">
         {draft.menu.map((cat) => (
           <button
             key={cat.id}
             onClick={() => setActiveCategory(cat.id)}
             className={`shrink-0 whitespace-nowrap px-5 py-3 text-sm font-bold border-b-2 transition ${
-              activeCategory === cat.id ? 'border-black text-black' : 'border-transparent text-neutral-400 hover:text-black'
+              activeCategory === cat.id ? 'border-white text-white' : 'border-transparent text-neutral-500 hover:text-white'
             }`}
           >
             {text(cat.title.ar, cat.title.en)}
@@ -270,7 +270,7 @@ function MenuPublicSection({
             </h2>
             <button
               onClick={() => removeCategory(catIdx)}
-              className="inline-flex items-center gap-2 border border-black/10 px-3 py-2 text-sm font-bold text-black hover:bg-neutral-100 transition"
+              className="inline-flex items-center gap-2 border border-white/10 px-3 py-2 text-sm font-bold text-white hover:bg-white/10 transition"
             >
               <Trash2 size={14} /> {text('حذف التصنيف', 'Delete category')}
             </button>
@@ -287,7 +287,7 @@ function MenuPublicSection({
               />
             ))}
             {cat.items.length === 0 && (
-              <p className="col-span-3 py-8 text-center text-neutral-400 border border-dashed border-black/10">
+              <p className="col-span-3 py-8 text-center text-neutral-500 border border-dashed border-white/10">
                 {text('لا يوجد أصناف في هذا التصنيف', 'No items in this category yet')}
               </p>
             )}
@@ -313,8 +313,8 @@ function PublicItemCard({
   onDelete: () => void;
 }) {
   return (
-    <div className="group relative border border-black/10 bg-white overflow-hidden">
-      <div className="relative h-44 overflow-hidden bg-neutral-100">
+    <div className="group relative border border-white/10 bg-[#141414] overflow-hidden">
+      <div className="relative h-44 overflow-hidden bg-neutral-800">
         <img src={item.image} alt={text(item.name.ar, item.name.en)} className="h-full w-full object-cover" />
         <div className="absolute inset-0 flex items-start justify-between p-2">
           {item.featured && (
@@ -331,15 +331,15 @@ function PublicItemCard({
       </div>
       <div className="p-4">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="font-black text-black">{text(item.name.ar, item.name.en)}</h3>
-          <span className="shrink-0 border border-black/10 px-2 py-0.5 text-xs font-black">
+          <h3 className="font-black text-white">{text(item.name.ar, item.name.en)}</h3>
+          <span className="shrink-0 border border-white/10 px-2 py-0.5 text-xs font-black text-white">
             {item.price.toLocaleString(lang === 'ar' ? 'ar-JO' : 'en-US')} {text('د.أ', 'JOD')}
           </span>
         </div>
         <p className="mt-1 text-xs leading-5 text-neutral-500">{text(item.description.ar, item.description.en)}</p>
         <button
           onClick={onDelete}
-          className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-neutral-400 hover:text-black transition"
+          className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-neutral-600 hover:text-white transition"
         >
           <Trash2 size={13} /> {text('حذف', 'Delete')}
         </button>
@@ -445,7 +445,7 @@ function MenuAddSection({
               <select
                 value={form.categoryId}
                 onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
-                className="h-11 w-full border border-black/10 bg-white px-3 outline-none focus:border-black transition"
+                className="h-11 w-full border border-white/10 bg-[#1c1c1c] text-white px-3 outline-none focus:border-white/30 transition"
               >
                 <option value="">{text('— اختر تصنيفاً —', '— Select a category —')}</option>
                 {draft.menu.map((cat) => (
@@ -457,29 +457,29 @@ function MenuAddSection({
             )}
 
             {!showNewCat ? (
-              <button type="button" onClick={() => setShowNewCat(true)} className="inline-flex items-center gap-2 text-sm font-bold text-black underline">
+              <button type="button" onClick={() => setShowNewCat(true)} className="inline-flex items-center gap-2 text-sm font-bold text-white underline">
                 <Plus size={14} /> {text('إضافة تصنيف جديد', 'Add new category')}
               </button>
             ) : (
-              <div className="border border-black/10 bg-neutral-50 p-4 grid gap-3">
-                <p className="text-sm font-bold">{text('اسم التصنيف الجديد', 'New category name')}</p>
+              <div className="border border-white/10 bg-[#1c1c1c] p-4 grid gap-3">
+                <p className="text-sm font-bold text-white">{text('اسم التصنيف الجديد', 'New category name')}</p>
                 <input
                   value={newCategoryName.ar}
                   onChange={(e) => setNewCategoryName({ ...newCategoryName, ar: e.target.value })}
                   placeholder={text('الاسم بالعربي', 'Arabic name')}
-                  className="h-10 w-full border border-black/10 px-3 outline-none focus:border-black transition"
+                  className="h-10 w-full border border-white/10 bg-[#141414] text-white px-3 outline-none focus:border-white/30 transition"
                 />
                 <input
                   value={newCategoryName.en}
                   onChange={(e) => setNewCategoryName({ ...newCategoryName, en: e.target.value })}
                   placeholder="English name"
-                  className="h-10 w-full border border-black/10 px-3 outline-none focus:border-black transition"
+                  className="h-10 w-full border border-white/10 bg-[#141414] text-white px-3 outline-none focus:border-white/30 transition"
                 />
                 <div className="flex gap-2">
-                  <button type="button" onClick={handleAddCategory} className="bg-black px-4 py-2 text-sm font-bold text-white hover:bg-neutral-800 transition">
+                  <button type="button" onClick={handleAddCategory} className="bg-white px-4 py-2 text-sm font-bold text-black hover:bg-neutral-200 transition">
                     {text('إضافة', 'Add')}
                   </button>
-                  <button type="button" onClick={() => setShowNewCat(false)} className="border border-black/10 px-4 py-2 text-sm font-bold hover:bg-neutral-100 transition">
+                  <button type="button" onClick={() => setShowNewCat(false)} className="border border-white/10 text-white px-4 py-2 text-sm font-bold hover:bg-white/5 transition">
                     {text('إلغاء', 'Cancel')}
                   </button>
                 </div>
@@ -511,7 +511,7 @@ function MenuAddSection({
                   step={0.5}
                   value={form.price}
                   onChange={(e) => setForm({ ...form, price: Number(e.target.value) })}
-                  className="h-11 w-full border border-black/10 px-3 outline-none focus:border-black transition"
+                  className="h-11 w-full border border-white/10 bg-[#1c1c1c] text-white px-3 outline-none focus:border-white/30 transition"
                 />
                 <span className="shrink-0 text-sm font-bold text-neutral-400">{text('د.أ', 'JOD')}</span>
               </div>
@@ -534,18 +534,18 @@ function MenuAddSection({
         <Card title={text('صورة الصنف', 'Item Image')}>
           <div className="grid gap-4">
             {/* Mode toggle */}
-            <div className="flex border border-black/10">
+            <div className="flex border border-white/10">
               <button
                 type="button"
                 onClick={() => { setImageMode('url'); setImagePreview(''); }}
-                className={`flex flex-1 items-center justify-center gap-2 py-2.5 text-sm font-bold transition ${imageMode === 'url' ? 'bg-black text-white' : 'bg-white text-neutral-500 hover:text-black'}`}
+                className={`flex flex-1 items-center justify-center gap-2 py-2.5 text-sm font-bold transition ${imageMode === 'url' ? 'bg-white text-black' : 'bg-[#1c1c1c] text-neutral-500 hover:text-white'}`}
               >
                 <Link2 size={15} /> {text('رابط URL', 'Image URL')}
               </button>
               <button
                 type="button"
                 onClick={() => { setImageMode('upload'); setForm((f) => ({ ...f, image: '' })); }}
-                className={`flex flex-1 items-center justify-center gap-2 py-2.5 text-sm font-bold transition ${imageMode === 'upload' ? 'bg-black text-white' : 'bg-white text-neutral-500 hover:text-black'}`}
+                className={`flex flex-1 items-center justify-center gap-2 py-2.5 text-sm font-bold transition ${imageMode === 'upload' ? 'bg-white text-black' : 'bg-[#1c1c1c] text-neutral-500 hover:text-white'}`}
               >
                 <Upload size={15} /> {text('رفع صورة', 'Upload')}
               </button>
@@ -557,7 +557,7 @@ function MenuAddSection({
                 value={form.image}
                 onChange={(e) => { setForm({ ...form, image: e.target.value }); setImagePreview(e.target.value); }}
                 placeholder="https://example.com/image.jpg"
-                className="h-11 w-full border border-black/10 px-3 outline-none focus:border-black transition"
+                className="h-11 w-full border border-white/10 bg-[#1c1c1c] text-white px-3 outline-none focus:border-white/30 transition"
               />
             ) : (
               <div>
@@ -565,7 +565,7 @@ function MenuAddSection({
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}
-                  className="flex w-full flex-col items-center gap-3 border-2 border-dashed border-black/20 bg-neutral-50 py-8 hover:border-black/40 transition"
+                  className="flex w-full flex-col items-center gap-3 border-2 border-dashed border-white/20 bg-[#1c1c1c] py-8 hover:border-white/40 transition"
                 >
                   <Upload size={28} className="text-neutral-300" />
                   <span className="text-sm font-bold text-neutral-500">
@@ -584,7 +584,7 @@ function MenuAddSection({
                 <img
                   src={imagePreview || form.image}
                   alt="preview"
-                  className="h-48 w-full object-cover border border-black/10"
+                  className="h-48 w-full object-cover border border-white/10"
                   onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
                 />
                 <button
@@ -601,7 +601,7 @@ function MenuAddSection({
 
         <button
           type="submit"
-          className="inline-flex items-center justify-center gap-2 bg-black px-8 py-4 font-black text-white hover:bg-neutral-800 transition w-full md:w-auto"
+          className="inline-flex items-center justify-center gap-2 bg-white px-8 py-4 font-black text-black hover:bg-neutral-200 transition w-full md:w-auto"
         >
           <UtensilsCrossed size={18} /> {text('إضافة الصنف إلى المنيو', 'Add Item to Menu')}
         </button>
@@ -610,8 +610,8 @@ function MenuAddSection({
       {/* Live preview card */}
       <div className="hidden md:block">
         <p className="mb-3 text-xs font-bold uppercase tracking-widest text-neutral-400">{text('معاينة مباشرة', 'Live Preview')}</p>
-        <div className="border border-black/10 bg-white overflow-hidden sticky top-6">
-          <div className="relative h-44 bg-neutral-100 overflow-hidden">
+        <div className="border border-white/10 bg-[#141414] overflow-hidden sticky top-6">
+          <div className="relative h-44 bg-neutral-800 overflow-hidden">
             {(imagePreview || form.image) ? (
               <img
                 src={imagePreview || form.image}
@@ -632,10 +632,10 @@ function MenuAddSection({
           </div>
           <div className="p-4">
             <div className="flex items-start justify-between gap-2">
-              <h3 className="font-black text-black">
+              <h3 className="font-black text-white">
                 {form.name.ar || text('اسم الصنف', 'Item name')}
               </h3>
-              <span className="shrink-0 border border-black/10 px-2 py-0.5 text-xs font-black">
+              <span className="shrink-0 border border-white/10 px-2 py-0.5 text-xs font-black text-white">
                 {form.price.toLocaleString(lang === 'ar' ? 'ar-JO' : 'en-US')} {text('د.أ', 'JOD')}
               </span>
             </div>
@@ -657,8 +657,8 @@ function MenuAddSection({
 /* ─── Shared UI ─── */
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="border border-black/10 bg-white p-5">
-      <h2 className="mb-5 text-lg font-black">{title}</h2>
+    <section className="border border-white/10 bg-[#141414] p-5">
+      <h2 className="mb-5 text-lg font-black text-white">{title}</h2>
       {children}
     </section>
   );
@@ -666,18 +666,18 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="border border-black/10 bg-white p-5">
-      <p className="text-xs font-bold uppercase tracking-widest text-neutral-400">{label}</p>
-      <p className="mt-2 text-4xl font-black">{value}</p>
+    <div className="border border-white/10 bg-[#141414] p-5">
+      <p className="text-xs font-bold uppercase tracking-widest text-neutral-600">{label}</p>
+      <p className="mt-2 text-4xl font-black text-white">{value}</p>
     </div>
   );
 }
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex gap-3 border-b border-black/5 pb-2">
+    <div className="flex gap-3 border-b border-white/5 pb-2">
       <span className="w-28 shrink-0 font-bold text-neutral-500">{label}</span>
-      <span className="text-black">{value}</span>
+      <span className="text-white">{value}</span>
     </div>
   );
 }
@@ -685,17 +685,17 @@ function Row({ label, value }: { label: string; value: string }) {
 function Field({ label, value, onChange, type = 'text' }: { label: string; value: string; onChange: (v: string) => void; type?: string }) {
   return (
     <label className="block">
-      <span className="mb-2 block text-sm font-bold text-neutral-600">{label}</span>
-      <input type={type} value={value} onChange={(e) => onChange(e.target.value)} className="h-11 w-full border border-black/10 px-3 outline-none focus:border-black transition" />
+      <span className="mb-2 block text-sm font-bold text-neutral-400">{label}</span>
+      <input type={type} value={value} onChange={(e) => onChange(e.target.value)} className="h-11 w-full border border-white/10 bg-[#1c1c1c] px-3 text-white outline-none focus:border-white/30 transition" />
     </label>
   );
 }
 
 function LocalizedField({ label, value, onChange, textarea = false }: { label: string; value: { ar: string; en: string }; onChange: (v: { ar: string; en: string }) => void; textarea?: boolean }) {
-  const cls = "w-full border border-black/10 px-3 py-2 outline-none focus:border-black transition";
+  const cls = "w-full border border-white/10 bg-[#1c1c1c] px-3 py-2 text-white outline-none focus:border-white/30 transition";
   return (
     <div>
-      <span className="mb-2 block text-sm font-bold text-neutral-600">{label}</span>
+      <span className="mb-2 block text-sm font-bold text-neutral-400">{label}</span>
       <div className="grid gap-2">
         {textarea
           ? <>

@@ -9,9 +9,9 @@ export function Contact() {
   return (
     <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 md:grid-cols-[1fr_1.2fr] md:px-8">
       <section>
-        <p className="text-sm font-bold text-neutral-400 uppercase tracking-widest">{text('تواصل معنا', 'Contact Us')}</p>
-        <h1 className="mt-2 text-5xl font-black">{text('احجز طاولتك أو اسألنا عن المنيو', 'Book a table or ask about the menu')}</h1>
-        <p className="mt-5 text-lg leading-8 text-neutral-500">{text('المطعم فرع واحد، لذلك أي رسالة تصل مباشرة لفريق الحجز.', 'The restaurant has one branch, so every message goes directly to the reservations team.')}</p>
+        <p className="text-sm font-bold text-neutral-500 uppercase tracking-widest">{text('تواصل معنا', 'Contact Us')}</p>
+        <h1 className="mt-2 text-5xl font-black text-white">{text('احجز طاولتك أو اسألنا عن المنيو', 'Book a table or ask about the menu')}</h1>
+        <p className="mt-5 text-lg leading-8 text-neutral-400">{text('المطعم فرع واحد، لذلك أي رسالة تصل مباشرة لفريق الحجز.', 'The restaurant has one branch, so every message goes directly to the reservations team.')}</p>
         <div className="mt-8 grid gap-4">
           <Info icon={<MapPin />} label={text('العنوان', 'Address')} value={text(data.address.ar, data.address.en)} />
           <Info icon={<Phone />} label={text('الهاتف', 'Phone')} value={data.phone} />
@@ -23,11 +23,8 @@ export function Contact() {
       </section>
 
       <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          setSent(true);
-        }}
-        className="border border-black/10 bg-white p-5"
+        onSubmit={(e) => { e.preventDefault(); setSent(true); }}
+        className="border border-white/10 bg-[#141414] p-5"
       >
         <div className="grid gap-4 md:grid-cols-2">
           <Field label={text('الاسم', 'Name')} />
@@ -36,14 +33,14 @@ export function Contact() {
           <Field label={text('عدد الأشخاص', 'Guests')} type="number" />
         </div>
         <label className="mt-4 block">
-          <span className="mb-2 block font-bold">{text('ملاحظات', 'Notes')}</span>
-          <textarea className="min-h-36 w-full border border-black/10 p-3 outline-none focus:border-black transition" />
+          <span className="mb-2 block font-bold text-white">{text('ملاحظات', 'Notes')}</span>
+          <textarea className="min-h-36 w-full border border-white/10 bg-[#1c1c1c] p-3 text-white outline-none focus:border-white/30 transition" />
         </label>
-        <button className="mt-5 w-full bg-black px-6 py-3 font-bold text-white hover:bg-neutral-800 transition">
+        <button className="mt-5 w-full bg-white px-6 py-3 font-bold text-black hover:bg-neutral-200 transition">
           {text('إرسال الطلب', 'Send Request')}
         </button>
         {sent && (
-          <p className="mt-4 border border-emerald-200 bg-emerald-50 p-3 text-center font-bold text-emerald-700">
+          <p className="mt-4 border border-emerald-800 bg-emerald-950 p-3 text-center font-bold text-emerald-400">
             {text('تم تسجيل الطلب بنجاح.', 'Request saved successfully.')}
           </p>
         )}
@@ -55,19 +52,19 @@ export function Contact() {
 function Field({ label, type = 'text' }: { label: string; type?: string }) {
   return (
     <label className="block">
-      <span className="mb-2 block font-bold">{label}</span>
-      <input type={type} className="h-12 w-full border border-black/10 px-3 outline-none focus:border-black transition" />
+      <span className="mb-2 block font-bold text-white">{label}</span>
+      <input type={type} className="h-12 w-full border border-white/10 bg-[#1c1c1c] px-3 text-white outline-none focus:border-white/30 transition" />
     </label>
   );
 }
 
 function Info({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
-    <div className="flex gap-3 border border-black/10 bg-white p-4">
-      <span className="text-black mt-0.5">{icon}</span>
+    <div className="flex gap-3 border border-white/10 bg-[#141414] p-4">
+      <span className="text-neutral-400 mt-0.5">{icon}</span>
       <span>
         <span className="block text-sm text-neutral-500">{label}</span>
-        <span className="font-bold">{value}</span>
+        <span className="font-bold text-white">{value}</span>
       </span>
     </div>
   );
