@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import logo from '../../../imports/image-5.png';
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { loadTheme, applyTheme, type SiteTheme } from '../../utils/theme';
 import {
   RotateCcw, Save, Trash2, PlusCircle, LayoutDashboard,
@@ -8,23 +8,23 @@ import {
   ExternalLink, LogOut, Lock, User, Eye, EyeOff, AlertCircle,
   Edit2, Building2, UtensilsCrossed, ChevronDown, Shield,
   Phone, Plus, Menu as MenuIcon, CheckCircle, ImageOff,
-  Globe, AlertTriangle,
+  Globe, AlertTriangle, Wifi, WifiOff, KeyRound,
 } from 'lucide-react';
 import { RestaurantProvider, useRestaurant } from '../../context/RestaurantContext';
 import {
   defaultRestaurantData,
   type MenuCategory, type MenuItem, type RestaurantData,
 } from '../../data/restaurantData';
+import {
+  saveRestaurantData, saveSeoConfig, fetchSeoConfig,
+  getAdminToken, setAdminToken,
+  type SeoConfig,
+} from '../../utils/api';
 
 /* ═══════════════════════════════════════════
    TYPES
 ═══════════════════════════════════════════ */
 
-type SeoConfig = {
-  gtmId: string; ga4Id: string; metaPixelId: string;
-  snapPixelId: string; tiktokPixelId: string;
-  seoTitle: string; seoDescription: string;
-};
 type Role = 'superadmin' | 'admin';
 type AuthUser = { username: string; role: Role; displayName: string };
 type Section =
@@ -46,7 +46,7 @@ const USERS: { username: string; password: string; role: Role; displayName: stri
 ];
 
 const AUTH_KEY = 'shesha_admin_session_v1';
-const SEO_KEY  = 'shesha_seo_config_v1';
+const SEO_KEY  = 'shesha_seo_config_v1'; // local cache key
 const defaultSeo: SeoConfig = {
   gtmId: '', ga4Id: '', metaPixelId: '',
   snapPixelId: '', tiktokPixelId: '',
@@ -199,6 +199,7 @@ function Dashboard({ user, onLogout }: { user: AuthUser; onLogout: () => void })
   const [seo, setSeo] = useState<SeoConfig>(loadSeo);
   const [section, setSection] = useState<Section>('overview');
   const [saveState, setSaveState] = useState<SaveState>('idle');
+  const [saveError, setSaveError] = useState('');
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const [savedDataSnap, setSavedDataSnap] = useState(() => JSON.stringify(data));
@@ -214,19 +215,55 @@ function Dashboard({ user, onLogout }: { user: AuthUser; onLogout: () => void })
   const currentLabel = NAV_GROUPS.flatMap(g => g.items).find(i => i.id === section)?.label ?? 'Overview';
   const totalItems = draft.menu.reduce((s, c) => s + c.items.length, 0);
 
+  // Hydrate SEO from API on first load
+  useEffect(() => {
+    fetchSeoConfig().then((remote) => {
+      if (remote) {
+        setSeo({ ...defaultSeo, ...remote });
+        setSavedSeoSnap(JSON.stringify({ ...defaultSeo, ...remote }));
+        localStorage.setItem(SEO_KEY, JSON.stringify(remote));
+      }
+    }).catch(() => {});
+  }, []);
+
+  // When context data updates (API hydration), sync draft if user hasn't edited yet
+  useEffect(() => {
+    if (JSON.stringify(draft) === savedDataSnap) {
+      setDraft(data);
+      setSavedDataSnap(JSON.stringify(data));
+    }
+  }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
+
   function navigate(s: Section) {
     if (!allowedSections.includes(s)) return;
     setSection(s);
     setMobileOpen(false);
   }
 
-  function commit() {
+  async function commit() {
     setSaveState('saving');
+    setSaveError('');
+    const token = getAdminToken();
+
+    // Save to API (source of truth)
+    const [dataResult, seoResult] = await Promise.all([
+      saveRestaurantData(draft, token),
+      saveSeoConfig(seo, token),
+    ]);
+
+    if (!dataResult.ok || !seoResult.ok) {
+      const err = dataResult.error || seoResult.error || 'Save failed';
+      setSaveError(err);
+      setSaveState('idle');
+      return;
+    }
+
+    // Update local context cache on success
     saveData(draft);
     localStorage.setItem(SEO_KEY, JSON.stringify(seo));
     setSavedDataSnap(JSON.stringify(draft));
     setSavedSeoSnap(JSON.stringify(seo));
-    setTimeout(() => setSaveState('saved'), 350);
+    setSaveState('saved');
     setTimeout(() => setSaveState('idle'), 2200);
   }
 
@@ -296,7 +333,12 @@ function Dashboard({ user, onLogout }: { user: AuthUser; onLogout: () => void })
             <h1 className="text-base font-black text-foreground truncate">{currentLabel}</h1>
           </div>
           <div className="flex items-center gap-3 shrink-0">
-            {isDirty && saveState === 'idle' && (
+            {saveError && saveState === 'idle' && (
+              <span className="hidden sm:flex items-center gap-1.5 text-xs font-bold text-red-400 max-w-[200px] truncate" title={saveError}>
+                <WifiOff size={13} /> {saveError}
+              </span>
+            )}
+            {isDirty && saveState === 'idle' && !saveError && (
               <span className="hidden sm:flex items-center gap-1.5 text-xs font-bold text-amber-400">
                 <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />
                 Unsaved changes
@@ -305,12 +347,12 @@ function Dashboard({ user, onLogout }: { user: AuthUser; onLogout: () => void })
             {saveState === 'saving' && (
               <span className="hidden sm:flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
                 <span className="h-1.5 w-1.5 rounded-full bg-neutral-400 animate-pulse" />
-                Saving…
+                Saving to Supabase…
               </span>
             )}
             {saveState === 'saved' && (
               <span className="hidden sm:flex items-center gap-1.5 text-xs font-bold text-emerald-400">
-                <CheckCircle size={13} /> Saved
+                <Wifi size={13} /> Saved to cloud
               </span>
             )}
             <button onClick={commit} disabled={saveState === 'saving'}
@@ -332,9 +374,12 @@ function Dashboard({ user, onLogout }: { user: AuthUser; onLogout: () => void })
           {section === 'menu-add'   && <MenuAddSection draft={draft} setDraft={setDraft} text={text} lang={lang} />}
           {section === 'seo'        && <SeoSection seo={seo} setSeo={setSeo} data={draft} text={text} />}
           {section === 'system'     && (
-            <SystemSection onReset={() => {
-              resetData(); setDraft(defaultRestaurantData);
+            <SystemSection onReset={async () => {
+              resetData();
+              setDraft(defaultRestaurantData);
               setSavedDataSnap(JSON.stringify(defaultRestaurantData));
+              // Push reset to Supabase
+              await saveRestaurantData(defaultRestaurantData, getAdminToken());
             }} />
           )}
         </main>
@@ -1193,10 +1238,23 @@ const THEME_OPTIONS: { value: SiteTheme; label: string; swatches: string[]; bg: 
 function SystemSection({ onReset }: { onReset: () => void }) {
   const [confirm, setConfirm] = useState(false);
   const [theme, setTheme] = useState<SiteTheme>(loadTheme);
+  const [apiToken, setApiToken] = useState(getAdminToken);
+  const [tokenSaved, setTokenSaved] = useState(false);
+  const [tokenVisible, setTokenVisible] = useState(false);
 
   function switchTheme(t: SiteTheme) {
     setTheme(t);
     applyTheme(t);
+    // Persist theme to Supabase (fire-and-forget)
+    import('../../utils/api').then(({ saveThemeToApi, getAdminToken: tok }) => {
+      saveThemeToApi(t, tok()).catch(() => {});
+    });
+  }
+
+  function saveToken() {
+    setAdminToken(apiToken.trim());
+    setTokenSaved(true);
+    setTimeout(() => setTokenSaved(false), 2000);
   }
 
   return (
@@ -1277,6 +1335,39 @@ function SystemSection({ onReset }: { onReset: () => void }) {
             </div>
           </div>
         )}
+      </section>
+
+      {/* API Connection */}
+      <section className="border border-border bg-card p-5">
+        <div className="mb-4 flex items-center gap-2">
+          <KeyRound size={16} className="text-muted-foreground" />
+          <div>
+            <h2 className="font-black text-foreground">Supabase API Token</h2>
+            <p className="text-xs text-muted-foreground mt-0.5">Must match the <code className="font-mono">ADMIN_TOKEN</code> secret set in your Supabase edge function</p>
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <input
+              type={tokenVisible ? 'text' : 'password'}
+              value={apiToken}
+              onChange={e => setApiToken(e.target.value)}
+              placeholder="Enter your ADMIN_TOKEN"
+              className="h-10 w-full border border-border bg-background px-3 pe-10 font-mono text-sm text-foreground outline-none focus:border-ring transition placeholder:text-muted-foreground/40"
+            />
+            <button type="button" onClick={() => setTokenVisible(!tokenVisible)}
+              className="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition">
+              {tokenVisible ? <EyeOff size={13} /> : <Eye size={13} />}
+            </button>
+          </div>
+          <button onClick={saveToken}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-bold transition ${tokenSaved ? 'bg-emerald-600 text-white' : 'bg-primary text-primary-foreground hover:bg-primary/90'}`}>
+            {tokenSaved ? <><Check size={13} /> Saved</> : 'Apply'}
+          </button>
+        </div>
+        <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground/60">
+          <Info size={11} /> Stored in browser localStorage. Set the matching secret in Supabase → Edge Functions → Secrets.
+        </p>
       </section>
 
       <Card title="Admin Users" subtitle="Defined in Admin.tsx — change passwords before deploying">

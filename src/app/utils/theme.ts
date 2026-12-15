@@ -15,3 +15,17 @@ export function applyTheme(theme: SiteTheme) {
   else if (theme === 'brand') html.classList.add('brand');
   localStorage.setItem(THEME_KEY, theme);
 }
+
+// Called once on app startup — applies cached theme immediately, then syncs from API
+export async function initTheme() {
+  applyTheme(loadTheme()); // instant, from localStorage
+  try {
+    const { fetchThemeFromApi } = await import('./api');
+    const remote = await fetchThemeFromApi();
+    if (remote && (remote === 'dark' || remote === 'light' || remote === 'brand')) {
+      applyTheme(remote as SiteTheme);
+    }
+  } catch {
+    // API unavailable — localStorage theme stays applied
+  }
+}
