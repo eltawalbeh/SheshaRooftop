@@ -1,7 +1,7 @@
 import { Instagram, Mail, MapPin, Phone } from 'lucide-react';
 import { Link } from 'react-router';
 import { useRestaurant } from '../context/RestaurantContext';
-import { ThemeLogo } from './ThemeLogo';
+import logo from '../../imports/image-5.png';
 
 export function SiteFooter() {
   const { data, text } = useRestaurant();
@@ -11,7 +11,7 @@ export function SiteFooter() {
       <div className="mx-auto grid max-w-7xl gap-8 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
           <Link to="/" className="inline-flex items-center">
-            <ThemeLogo height={52} />
+            <img src={logo} alt="Shesha Restaurant & Café" className="h-[52px] w-auto object-contain" />
           </Link>
           <p className="mt-4 max-w-md leading-7 text-foreground/60">
             {text(data.heroSubtitle.ar, data.heroSubtitle.en)}
