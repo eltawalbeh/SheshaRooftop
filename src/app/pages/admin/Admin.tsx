@@ -608,22 +608,32 @@ function ContactSection({ draft, setDraft, text }: {
         </div>
       </Card>
       <Card title={text('نموذج الحجز', 'Reservation Form')} subtitle={text('تحكم في ظهور نموذج "احجز طاولة" في صفحة التواصل', 'Control whether the "Reserve a Table" form appears on the contact page')}>
-        <button
-          type="button"
-          onClick={() => setDraft({ ...draft, showReservation: !draft.showReservation })}
-          className={`flex items-center gap-3 rounded-sm border px-4 py-3 text-sm font-bold transition ${
-            (draft.showReservation ?? true)
-              ? 'border-emerald-700 bg-emerald-950/40 text-emerald-400'
-              : 'border-border bg-foreground/[0.03] text-muted-foreground'
-          }`}
-        >
-          <span className={`flex h-5 w-9 items-center rounded-full transition-colors ${(draft.showReservation ?? true) ? 'bg-emerald-500' : 'bg-muted-foreground/30'}`}>
-            <span className={`mx-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${(draft.showReservation ?? true) ? 'translate-x-4' : 'translate-x-0'}`} />
-          </span>
-          {(draft.showReservation ?? true)
-            ? text('نموذج الحجز ظاهر للزوار', 'Reservation form is visible to visitors')
-            : text('نموذج الحجز مخفي', 'Reservation form is hidden')}
-        </button>
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-bold text-foreground">
+              {text('احجز طاولة', 'Reserve a Table')}
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {(draft.showReservation ?? true)
+                ? text('النموذج ظاهر للزوار', 'Form is visible to visitors')
+                : text('النموذج مخفي عن الزوار', 'Form is hidden from visitors')}
+            </p>
+          </div>
+          {/* Toggle switch — always LTR so the knob slides correctly */}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={draft.showReservation ?? true}
+            onClick={() => setDraft({ ...draft, showReservation: !(draft.showReservation ?? true) })}
+            className="shrink-0 relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus-visible:outline-none"
+            style={{ direction: 'ltr', backgroundColor: (draft.showReservation ?? true) ? '#10b981' : 'hsl(var(--muted-foreground) / 0.3)' }}
+          >
+            <span
+              className="inline-block h-4 w-4 rounded-full bg-white shadow transition-transform"
+              style={{ transform: (draft.showReservation ?? true) ? 'translateX(24px)' : 'translateX(4px)' }}
+            />
+          </button>
+        </div>
       </Card>
     </div>
   );
