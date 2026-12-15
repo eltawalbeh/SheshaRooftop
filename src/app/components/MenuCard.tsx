@@ -158,7 +158,7 @@ export function MenuCard({ item, variant = 'card' }: MenuCardProps) {
 
         {/* No-image label */}
         {!hasImage && (
-          <span className="absolute bottom-3 border border-white/10 bg-black/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-white/40 ltr:right-3 rtl:left-3">
+          <span className="absolute bottom-3 hidden sm:inline-block border border-white/10 bg-black/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-white/40 ltr:right-3 rtl:left-3">
             {text('صورة قريباً', 'Photo soon')}
           </span>
         )}
