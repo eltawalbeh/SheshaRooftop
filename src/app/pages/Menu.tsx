@@ -21,6 +21,44 @@ export function Menu() {
   const [canScrollStart, setCanScrollStart] = useState(false);
   const [canScrollEnd, setCanScrollEnd] = useState(false);
   const navScrollRef = useRef<HTMLDivElement>(null);
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const programmaticScroll = useRef(false);
+
+  // Scroll-spy: watch each category section with IntersectionObserver
+  useEffect(() => {
+    if (!data.menu.length) return;
+    const ids = data.menu.map(c => c.id);
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (programmaticScroll.current) return;
+        // Pick the topmost visible section
+        const visible = entries
+          .filter(e => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (!visible.length) return;
+        const id = visible[0].target.id;
+        if (id && ids.includes(id)) {
+          setActive(id);
+          navigate(`/menu#${id}`, { replace: true });
+        }
+      },
+      { rootMargin: '-20% 0px -60% 0px', threshold: 0 }
+    );
+
+    ids.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+    return () => observer.disconnect();
+  }, [data.menu]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Whenever active changes, scroll the matching tab into view in the nav
+  useEffect(() => {
+    const btn = tabRefs.current[active];
+    if (!btn) return;
+    btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  }, [active]);
 
   function updateScrollIndicators() {
     const el = navScrollRef.current;
@@ -189,11 +227,14 @@ export function Menu() {
                     {data.menu.map((category) => (
                       <button
                         key={category.id}
-                        onClick={(e) => {
+                        ref={el => { tabRefs.current[category.id] = el; }}
+                        onClick={() => {
                           setActive(category.id);
                           navigate(`/menu#${category.id}`, { replace: true });
+                          // Suppress the IO during programmatic scroll so it doesn't fight back
+                          programmaticScroll.current = true;
                           document.getElementById(category.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                          (e.currentTarget as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+                          setTimeout(() => { programmaticScroll.current = false; }, 800);
                         }}
                         className={`shrink-0 whitespace-nowrap px-4 py-3 text-sm font-bold border-b-2 transition ${
                           active === category.id
