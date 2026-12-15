@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import logo from '../../../imports/image-5.png';
 import { useState, useRef } from 'react';
+import { loadTheme, applyTheme, type SiteTheme } from '../../utils/theme';
 import {
   RotateCcw, Save, Trash2, PlusCircle, LayoutDashboard,
   Upload, Link2, X, Leaf, Star, Search, Copy, Check, Info,
@@ -1168,10 +1169,116 @@ function SeoSection({ seo, setSeo, data, text }: {
    SYSTEM
 ═══════════════════════════════════════════ */
 
+const THEME_OPTIONS: { value: SiteTheme; label: string; swatches: string[]; bg: string; fg: string; border: string }[] = [
+  {
+    value: 'dark',
+    label: 'Dark',
+    swatches: ['#0a0a0a', '#141414', '#1c1c1c', '#ffffff'],
+    bg: '#0a0a0a', fg: '#ffffff', border: 'rgba(255,255,255,0.15)',
+  },
+  {
+    value: 'light',
+    label: 'Light',
+    swatches: ['#ffffff', '#f5f5f5', '#e5e5e5', '#0a0a0a'],
+    bg: '#ffffff', fg: '#0a0a0a', border: 'rgba(0,0,0,0.12)',
+  },
+  {
+    value: 'brand',
+    label: 'Brand',
+    swatches: ['#F5F2EB', '#6B6F5B', '#C8B89A', '#2B2B26'],
+    bg: '#F5F2EB', fg: '#2B2B26', border: 'rgba(43,43,38,0.18)',
+  },
+];
+
 function SystemSection({ onReset }: { onReset: () => void }) {
   const [confirm, setConfirm] = useState(false);
+  const [theme, setTheme] = useState<SiteTheme>(loadTheme);
+
+  function switchTheme(t: SiteTheme) {
+    setTheme(t);
+    applyTheme(t);
+  }
+
   return (
     <div className="grid gap-6 max-w-2xl">
+
+      {/* Theme Toggle */}
+      <section className="border border-white/10 bg-[#141414] p-5">
+        <div className="mb-4">
+          <h2 className="font-black text-white">Website Theme</h2>
+          <p className="text-xs text-neutral-600 mt-0.5">Controls the color palette of the public-facing website</p>
+        </div>
+        <div className="grid grid-cols-3 gap-3">
+          {THEME_OPTIONS.map(opt => {
+            const active = theme === opt.value;
+            return (
+              <button
+                key={opt.value}
+                onClick={() => switchTheme(opt.value)}
+                className={`relative flex flex-col items-center gap-3 border p-4 transition ${
+                  active
+                    ? 'border-white bg-white/5'
+                    : 'border-white/10 hover:border-white/25 hover:bg-white/[0.02]'
+                }`}
+              >
+                {/* Mini preview card */}
+                <div
+                  className="w-full rounded-none overflow-hidden border"
+                  style={{ background: opt.bg, borderColor: opt.border }}
+                >
+                  {/* Simulated top bar */}
+                  <div className="px-2 py-1.5 flex items-center gap-1" style={{ background: opt.swatches[1] }}>
+                    {[0,1,2].map(i => (
+                      <span key={i} className="h-1 w-1 rounded-full" style={{ background: opt.swatches[3], opacity: 0.4 - i * 0.1 }} />
+                    ))}
+                  </div>
+                  {/* Simulated body */}
+                  <div className="px-2 py-2 grid gap-1">
+                    <span className="h-1.5 rounded-full w-3/4" style={{ background: opt.fg, opacity: 0.7 }} />
+                    <span className="h-1 rounded-full w-1/2" style={{ background: opt.fg, opacity: 0.3 }} />
+                    <span className="mt-1 h-4 rounded-none w-full" style={{ background: opt.swatches[2], opacity: 0.5 }} />
+                  </div>
+                </div>
+                {/* Color swatches */}
+                <div className="flex items-center gap-1">
+                  {opt.swatches.map((color, i) => (
+                    <span key={i} className="h-3.5 w-3.5 border border-white/10" style={{ background: color }} />
+                  ))}
+                </div>
+                <span className={`text-xs font-black uppercase tracking-wider ${active ? 'text-white' : 'text-neutral-500'}`}>
+                  {opt.label}
+                </span>
+                {active && (
+                  <span className="absolute top-2 end-2 flex h-4 w-4 items-center justify-center bg-white">
+                    <Check size={10} className="text-black" />
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        {theme === 'brand' && (
+          <div className="mt-4 border border-white/10 bg-[#0a0a0a] p-3">
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-neutral-600">Brand Palette</p>
+            <div className="flex flex-wrap gap-2">
+              {[
+                { name: 'Olive', hex: '#6B6F5B' },
+                { name: 'Warm Beige', hex: '#C8B89A' },
+                { name: 'Ivory', hex: '#F5F2EB' },
+                { name: 'Espresso', hex: '#2B2B26' },
+                { name: 'Sage', hex: '#A9AE98' },
+              ].map(c => (
+                <div key={c.hex} className="flex items-center gap-1.5">
+                  <span className="h-4 w-4 border border-white/10" style={{ background: c.hex }} />
+                  <span className="text-[10px] text-neutral-500">{c.name}</span>
+                  <span className="font-mono text-[10px] text-neutral-700">{c.hex}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+
       <Card title="Admin Users" subtitle="Defined in Admin.tsx — change passwords before deploying">
         <div className="grid gap-2">
           {USERS.map(u => (

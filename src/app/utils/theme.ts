@@ -1,0 +1,17 @@
+export type SiteTheme = 'dark' | 'light' | 'brand';
+
+const THEME_KEY = 'shesha_theme_v1';
+
+export function loadTheme(): SiteTheme {
+  const stored = localStorage.getItem(THEME_KEY);
+  if (stored === 'light' || stored === 'brand') return stored;
+  return 'dark';
+}
+
+export function applyTheme(theme: SiteTheme) {
+  const html = document.documentElement;
+  html.classList.remove('light', 'brand');
+  if (theme === 'light') html.classList.add('light');
+  else if (theme === 'brand') html.classList.add('brand');
+  localStorage.setItem(THEME_KEY, theme);
+}
