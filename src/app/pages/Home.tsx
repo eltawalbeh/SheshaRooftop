@@ -92,7 +92,7 @@ export function Home() {
             </p>
             <h1
               className="text-3xl leading-tight sm:text-5xl md:text-7xl text-white"
-              style={{ fontFamily: "'Scheherazade New', serif", fontWeight: 700 }}
+              style={{ fontFamily: "'Thmanyah Sans', sans-serif", fontWeight: 400 }}
             >
               {text(data.heroTitle.ar, data.heroTitle.en)}
             </h1>
