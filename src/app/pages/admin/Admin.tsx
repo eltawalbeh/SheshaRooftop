@@ -1,169 +1,664 @@
 import { Link } from 'react-router';
-import { Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useState, useRef } from 'react';
+import {
+  Plus, RotateCcw, Save, Trash2, Eye, PlusCircle,
+  Building2, UtensilsCrossed, LayoutDashboard, Upload, Link2, X, Leaf, Star
+} from 'lucide-react';
 import { RestaurantProvider, useRestaurant } from '../../context/RestaurantContext';
-import { defaultRestaurantData, type RestaurantData } from '../../data/restaurantData';
+import { defaultRestaurantData, type MenuCategory, type MenuItem, type RestaurantData } from '../../data/restaurantData';
 
+/* ─── Entry ─── */
 export function Admin() {
   return (
     <RestaurantProvider>
-      <AdminContent />
+      <AdminShell />
     </RestaurantProvider>
   );
 }
 
-function AdminContent() {
+type Section = 'overview' | 'identity' | 'menu-public' | 'menu-add';
+
+/* ─── Shell with sidebar ─── */
+function AdminShell() {
   const { data, saveData, resetData, text, lang, setLang } = useRestaurant();
   const [draft, setDraft] = useState<RestaurantData>(data);
+  const [section, setSection] = useState<Section>('overview');
   const [saved, setSaved] = useState(false);
-
-  const totalItems = useMemo(() => draft.menu.reduce((sum, category) => sum + category.items.length, 0), [draft.menu]);
 
   function commit() {
     saveData(draft);
     setSaved(true);
-    window.setTimeout(() => setSaved(false), 1800);
+    window.setTimeout(() => setSaved(false), 2000);
   }
 
+  const totalItems = draft.menu.reduce((sum, c) => sum + c.items.length, 0);
+
+  const nav: { id: Section; label: string; icon: React.ReactNode }[] = [
+    { id: 'overview',    label: text('نظرة عامة', 'Overview'),       icon: <LayoutDashboard size={18} /> },
+    { id: 'identity',    label: text('هوية الموقع', 'Site Identity'), icon: <Building2 size={18} /> },
+    { id: 'menu-public', label: text('المنيو — عرض عام', 'Menu — Public View'), icon: <Eye size={18} /> },
+    { id: 'menu-add',    label: text('المنيو — إضافة صنف', 'Menu — Add Item'),  icon: <PlusCircle size={18} /> },
+  ];
+
   return (
-    <div className="min-h-screen bg-[#F7F0E6]">
-      <header className="border-b border-[#E1D1BF] bg-white">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 md:px-8">
-          <div>
-            <p className="text-sm font-bold text-[#C93C2E]">{text('لوحة الإدارة', 'Admin Dashboard')}</p>
-            <h1 className="text-3xl font-black">{text('إدارة الموقع والمنيو', 'Manage Website & Menu')}</h1>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link to="/" className="rounded-full border border-[#7B1F19] px-4 py-2 font-bold text-[#7B1F19]">{text('عرض الموقع', 'View Site')}</Link>
-            <button onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} className="rounded-full bg-[#241B14] px-4 py-2 font-bold text-white">{lang === 'ar' ? 'English' : 'عربي'}</button>
-            <button onClick={commit} className="inline-flex items-center gap-2 rounded-full bg-[#7B1F19] px-4 py-2 font-bold text-white"><Save size={17} /> {text('حفظ', 'Save')}</button>
-          </div>
+    <div className="flex min-h-screen bg-neutral-50" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+
+      {/* ── Sidebar ── */}
+      <aside className="hidden w-64 shrink-0 flex-col border-e border-black/10 bg-white md:flex">
+        <div className="border-b border-black/10 px-6 py-5">
+          <p
+            className="text-2xl leading-none text-black"
+            style={{ fontFamily: "'Scheherazade New', serif", fontWeight: 700 }}
+          >
+            {text(draft.brand.ar, draft.brand.en)}
+          </p>
+          <p className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.2em] text-neutral-400">Admin Panel</p>
         </div>
-      </header>
 
-      <main className="mx-auto grid max-w-7xl gap-6 px-4 py-8 md:px-8">
-        {saved && <div className="rounded-lg bg-[#DDEBCB] p-4 text-center font-bold text-[#36551E]">{text('تم حفظ التعديلات.', 'Changes saved.')}</div>}
+        <nav className="flex flex-col gap-1 p-3">
+          {nav.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setSection(item.id)}
+              className={`flex items-center gap-3 px-4 py-3 text-sm font-bold transition text-start ${
+                section === item.id
+                  ? 'bg-black text-white'
+                  : 'text-neutral-600 hover:bg-neutral-100 hover:text-black'
+              }`}
+            >
+              {item.icon}
+              {item.label}
+            </button>
+          ))}
+        </nav>
 
-        <section className="grid gap-4 md:grid-cols-3">
-          <Metric label={text('تصنيفات المنيو', 'Menu Categories')} value={draft.menu.length.toString()} />
-          <Metric label={text('أصناف الطعام', 'Menu Items')} value={totalItems.toString()} />
-          <Metric label={text('الفرع', 'Branch')} value={text('فرع واحد', 'Single')} />
-        </section>
+        <div className="mt-auto border-t border-black/10 p-4 flex flex-col gap-2">
+          <button
+            onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
+            className="w-full border border-black/20 py-2 text-sm font-bold text-black hover:bg-neutral-50 transition"
+          >
+            {lang === 'ar' ? 'English' : 'عربي'}
+          </button>
+          <Link to="/" className="block w-full border border-black/20 py-2 text-center text-sm font-bold text-black hover:bg-neutral-50 transition">
+            {text('عرض الموقع', 'View Site')}
+          </Link>
+        </div>
+      </aside>
 
-        <EditorSection title={text('هوية الموقع', 'Website Identity')}>
-          <div className="grid gap-4 md:grid-cols-2">
-            <LocalizedField label={text('اسم المطعم', 'Restaurant Name')} value={draft.brand} onChange={(brand) => setDraft({ ...draft, brand })} />
-            <LocalizedField label={text('الشعار النصي', 'Tagline')} value={draft.tagline} onChange={(tagline) => setDraft({ ...draft, tagline })} />
-            <LocalizedField label={text('عنوان الهيرو', 'Hero Title')} value={draft.heroTitle} onChange={(heroTitle) => setDraft({ ...draft, heroTitle })} />
-            <LocalizedField label={text('وصف الهيرو', 'Hero Subtitle')} value={draft.heroSubtitle} onChange={(heroSubtitle) => setDraft({ ...draft, heroSubtitle })} textarea />
-            <Field label={text('صورة الهيرو', 'Hero Image')} value={draft.heroImage} onChange={(heroImage) => setDraft({ ...draft, heroImage })} />
-            <Field label={text('إنستغرام', 'Instagram')} value={draft.instagram} onChange={(instagram) => setDraft({ ...draft, instagram })} />
+      {/* ── Main ── */}
+      <div className="flex flex-1 flex-col">
+
+        {/* Top bar */}
+        <header className="border-b border-black/10 bg-white px-6 py-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-neutral-400">{text('لوحة الإدارة', 'Admin Dashboard')}</p>
+            <h1 className="text-xl font-black">{nav.find((n) => n.id === section)?.label}</h1>
           </div>
-        </EditorSection>
-
-        <EditorSection title={text('معلومات التواصل', 'Contact Details')}>
-          <div className="grid gap-4 md:grid-cols-2">
-            <LocalizedField label={text('العنوان', 'Address')} value={draft.address} onChange={(address) => setDraft({ ...draft, address })} />
-            <LocalizedField label={text('ساعات العمل', 'Opening Hours')} value={draft.hours} onChange={(hours) => setDraft({ ...draft, hours })} />
-            <Field label={text('الهاتف', 'Phone')} value={draft.phone} onChange={(phone) => setDraft({ ...draft, phone })} />
-            <Field label={text('واتساب', 'WhatsApp')} value={draft.whatsapp} onChange={(whatsapp) => setDraft({ ...draft, whatsapp })} />
-            <Field label={text('البريد الإلكتروني', 'Email')} value={draft.email} onChange={(email) => setDraft({ ...draft, email })} />
-          </div>
-        </EditorSection>
-
-        <EditorSection title={text('المنيو', 'Menu')}>
-          <div className="grid gap-6">
-            {draft.menu.map((category, categoryIndex) => (
-              <div key={category.id} className="rounded-lg border border-[#E1D1BF] bg-[#FAF6EF] p-4">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                  <LocalizedField label={text('اسم التصنيف', 'Category Name')} value={category.title} onChange={(title) => {
-                    const menu = [...draft.menu];
-                    menu[categoryIndex] = { ...category, title };
-                    setDraft({ ...draft, menu });
-                  }} />
-                  <button onClick={() => setDraft({ ...draft, menu: draft.menu.filter((_, index) => index !== categoryIndex) })} className="inline-flex items-center gap-2 rounded-full bg-[#EBD8D4] px-3 py-2 text-sm font-bold text-[#7B1F19]">
-                    <Trash2 size={15} /> {text('حذف التصنيف', 'Delete')}
-                  </button>
-                </div>
-                <div className="grid gap-4">
-                  {category.items.map((item, itemIndex) => (
-                    <div key={item.id} className="grid gap-3 rounded-lg bg-white p-4 md:grid-cols-2">
-                      <LocalizedField label={text('اسم الصنف', 'Item Name')} value={item.name} onChange={(name) => updateItem(categoryIndex, itemIndex, { name })} />
-                      <Field label={text('السعر', 'Price')} type="number" value={String(item.price)} onChange={(price) => updateItem(categoryIndex, itemIndex, { price: Number(price) })} />
-                      <LocalizedField label={text('الوصف', 'Description')} value={item.description} onChange={(description) => updateItem(categoryIndex, itemIndex, { description })} textarea />
-                      <Field label={text('رابط الصورة', 'Image URL')} value={item.image} onChange={(image) => updateItem(categoryIndex, itemIndex, { image })} />
-                      <label className="flex items-center gap-2 font-bold"><input type="checkbox" checked={Boolean(item.featured)} onChange={(event) => updateItem(categoryIndex, itemIndex, { featured: event.target.checked })} /> {text('مميز', 'Featured')}</label>
-                      <button onClick={() => removeItem(categoryIndex, itemIndex)} className="inline-flex items-center justify-center gap-2 rounded-full bg-[#EBD8D4] px-3 py-2 text-sm font-bold text-[#7B1F19]">
-                        <Trash2 size={15} /> {text('حذف الصنف', 'Delete item')}
-                      </button>
-                    </div>
-                  ))}
-                </div>
-                <button onClick={() => addItem(categoryIndex)} className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#241B14] px-4 py-2 font-bold text-white">
-                  <Plus size={16} /> {text('إضافة صنف', 'Add item')}
-                </button>
-              </div>
-            ))}
-            <button onClick={addCategory} className="inline-flex w-fit items-center gap-2 rounded-full bg-[#7B1F19] px-5 py-3 font-bold text-white">
-              <Plus size={17} /> {text('إضافة تصنيف', 'Add category')}
+          <div className="flex gap-2">
+            {saved && (
+              <span className="flex items-center gap-1.5 border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-700">
+                ✓ {text('تم الحفظ', 'Saved')}
+              </span>
+            )}
+            <button
+              onClick={commit}
+              className="inline-flex items-center gap-2 bg-black px-5 py-2 font-bold text-white hover:bg-neutral-800 transition"
+            >
+              <Save size={16} /> {text('حفظ التعديلات', 'Save Changes')}
             </button>
           </div>
-        </EditorSection>
+        </header>
 
-        <button
-          onClick={() => {
-            resetData();
-            setDraft(defaultRestaurantData);
-          }}
-          className="inline-flex w-fit items-center gap-2 rounded-full border border-[#7B1F19] px-5 py-3 font-bold text-[#7B1F19]"
-        >
-          <RotateCcw size={17} /> {text('إرجاع البيانات الافتراضية', 'Reset default data')}
-        </button>
-      </main>
+        {/* Mobile nav */}
+        <div className="flex gap-1 overflow-x-auto border-b border-black/10 bg-white px-4 pb-0 md:hidden">
+          {nav.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setSection(item.id)}
+              className={`shrink-0 flex items-center gap-2 px-3 py-3 text-xs font-bold border-b-2 transition whitespace-nowrap ${
+                section === item.id ? 'border-black text-black' : 'border-transparent text-neutral-400'
+              }`}
+            >
+              {item.icon}{item.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Content */}
+        <main className="flex-1 p-6">
+          {section === 'overview' && (
+            <OverviewSection
+              draft={draft}
+              totalItems={totalItems}
+              text={text}
+              onReset={() => { resetData(); setDraft(defaultRestaurantData); }}
+            />
+          )}
+          {section === 'identity' && (
+            <IdentitySection draft={draft} setDraft={setDraft} text={text} />
+          )}
+          {section === 'menu-public' && (
+            <MenuPublicSection draft={draft} setDraft={setDraft} text={text} lang={lang} />
+          )}
+          {section === 'menu-add' && (
+            <MenuAddSection draft={draft} setDraft={setDraft} text={text} lang={lang} />
+          )}
+        </main>
+      </div>
     </div>
   );
-
-  function updateItem(categoryIndex: number, itemIndex: number, patch: Record<string, unknown>) {
-    const menu = [...draft.menu];
-    const items = [...menu[categoryIndex].items];
-    items[itemIndex] = { ...items[itemIndex], ...patch };
-    menu[categoryIndex] = { ...menu[categoryIndex], items };
-    setDraft({ ...draft, menu });
-  }
-
-  function removeItem(categoryIndex: number, itemIndex: number) {
-    const menu = [...draft.menu];
-    menu[categoryIndex] = { ...menu[categoryIndex], items: menu[categoryIndex].items.filter((_, index) => index !== itemIndex) };
-    setDraft({ ...draft, menu });
-  }
-
-  function addItem(categoryIndex: number) {
-    const menu = [...draft.menu];
-    menu[categoryIndex] = {
-      ...menu[categoryIndex],
-      items: [...menu[categoryIndex].items, {
-        id: `item-${Date.now()}`,
-        name: { ar: 'صنف جديد', en: 'New Item' },
-        description: { ar: 'وصف الصنف', en: 'Item description' },
-        price: 0,
-        image: draft.heroImage,
-      }],
-    };
-    setDraft({ ...draft, menu });
-  }
-
-  function addCategory() {
-    setDraft({
-      ...draft,
-      menu: [...draft.menu, { id: `category-${Date.now()}`, title: { ar: 'تصنيف جديد', en: 'New Category' }, items: [] }],
-    });
-  }
 }
 
-function EditorSection({ title, children }: { title: string; children: React.ReactNode }) {
+/* ─── Overview ─── */
+function OverviewSection({
+  draft, totalItems, text, onReset
+}: {
+  draft: RestaurantData;
+  totalItems: number;
+  text: (ar: string, en: string) => string;
+  onReset: () => void;
+}) {
   return (
-    <section className="rounded-lg border border-[#E1D1BF] bg-white p-5 shadow-sm">
-      <h2 className="mb-5 text-2xl font-black">{title}</h2>
+    <div className="grid gap-6">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Metric label={text('التصنيفات', 'Categories')} value={String(draft.menu.length)} />
+        <Metric label={text('الأصناف', 'Items')} value={String(totalItems)} />
+        <Metric label={text('الفرع', 'Branch')} value={text('فرع واحد', 'Single')} />
+      </div>
+
+      <Card title={text('معلومات سريعة', 'Quick Info')}>
+        <div className="grid gap-2 text-sm">
+          <Row label={text('المطعم', 'Brand')} value={`${draft.brand.ar} / ${draft.brand.en}`} />
+          <Row label={text('الهاتف', 'Phone')} value={draft.phone} />
+          <Row label={text('البريد', 'Email')} value={draft.email} />
+          <Row label={text('العنوان', 'Address')} value={draft.address.ar} />
+        </div>
+      </Card>
+
+      <div>
+        <button
+          onClick={onReset}
+          className="inline-flex items-center gap-2 border border-black/20 px-5 py-3 font-bold text-black hover:bg-neutral-100 transition"
+        >
+          <RotateCcw size={16} /> {text('إرجاع البيانات الافتراضية', 'Reset to defaults')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ─── Identity ─── */
+function IdentitySection({
+  draft, setDraft, text
+}: {
+  draft: RestaurantData;
+  setDraft: (d: RestaurantData) => void;
+  text: (ar: string, en: string) => string;
+}) {
+  return (
+    <div className="grid gap-6">
+      <Card title={text('هوية الموقع', 'Brand Identity')}>
+        <div className="grid gap-4 md:grid-cols-2">
+          <LocalizedField label={text('اسم المطعم', 'Restaurant Name')} value={draft.brand} onChange={(brand) => setDraft({ ...draft, brand })} />
+          <LocalizedField label={text('الشعار النصي', 'Tagline')} value={draft.tagline} onChange={(tagline) => setDraft({ ...draft, tagline })} />
+          <LocalizedField label={text('عنوان الهيرو', 'Hero Title')} value={draft.heroTitle} onChange={(heroTitle) => setDraft({ ...draft, heroTitle })} />
+          <LocalizedField label={text('وصف الهيرو', 'Hero Subtitle')} value={draft.heroSubtitle} onChange={(heroSubtitle) => setDraft({ ...draft, heroSubtitle })} textarea />
+          <LocalizedField label={text('قصة المطعم', 'Story Title')} value={draft.storyTitle} onChange={(storyTitle) => setDraft({ ...draft, storyTitle })} />
+          <LocalizedField label={text('نص القصة', 'Story')} value={draft.story} onChange={(story) => setDraft({ ...draft, story })} textarea />
+          <Field label={text('صورة الهيرو (رابط)', 'Hero Image (URL)')} value={draft.heroImage} onChange={(heroImage) => setDraft({ ...draft, heroImage })} />
+          <Field label={text('إنستغرام', 'Instagram')} value={draft.instagram} onChange={(instagram) => setDraft({ ...draft, instagram })} />
+        </div>
+      </Card>
+
+      <Card title={text('معلومات التواصل', 'Contact Details')}>
+        <div className="grid gap-4 md:grid-cols-2">
+          <LocalizedField label={text('العنوان', 'Address')} value={draft.address} onChange={(address) => setDraft({ ...draft, address })} />
+          <LocalizedField label={text('ساعات العمل', 'Opening Hours')} value={draft.hours} onChange={(hours) => setDraft({ ...draft, hours })} />
+          <Field label={text('الهاتف', 'Phone')} value={draft.phone} onChange={(phone) => setDraft({ ...draft, phone })} />
+          <Field label={text('واتساب (رقم دولي)', 'WhatsApp (international)')} value={draft.whatsapp} onChange={(whatsapp) => setDraft({ ...draft, whatsapp })} />
+          <Field label={text('البريد الإلكتروني', 'Email')} value={draft.email} onChange={(email) => setDraft({ ...draft, email })} />
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+/* ─── Menu Public View ─── */
+function MenuPublicSection({
+  draft, setDraft, text, lang
+}: {
+  draft: RestaurantData;
+  setDraft: (d: RestaurantData) => void;
+  text: (ar: string, en: string) => string;
+  lang: string;
+}) {
+  const [activeCategory, setActiveCategory] = useState(draft.menu[0]?.id ?? '');
+
+  function removeItem(catIdx: number, itemIdx: number) {
+    const menu = draft.menu.map((c, ci) =>
+      ci === catIdx ? { ...c, items: c.items.filter((_, ii) => ii !== itemIdx) } : c
+    );
+    setDraft({ ...draft, menu });
+  }
+
+  function removeCategory(catIdx: number) {
+    setDraft({ ...draft, menu: draft.menu.filter((_, ci) => ci !== catIdx) });
+  }
+
+  return (
+    <div className="grid gap-6">
+      {/* Category tabs */}
+      <div className="flex gap-0 overflow-x-auto border-b border-black/10 bg-white -mx-6 px-6">
+        {draft.menu.map((cat) => (
+          <button
+            key={cat.id}
+            onClick={() => setActiveCategory(cat.id)}
+            className={`shrink-0 whitespace-nowrap px-5 py-3 text-sm font-bold border-b-2 transition ${
+              activeCategory === cat.id ? 'border-black text-black' : 'border-transparent text-neutral-400 hover:text-black'
+            }`}
+          >
+            {text(cat.title.ar, cat.title.en)}
+          </button>
+        ))}
+      </div>
+
+      {draft.menu.map((cat, catIdx) => cat.id !== activeCategory ? null : (
+        <div key={cat.id}>
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 className="text-2xl font-black" style={{ fontFamily: "'Scheherazade New', serif", fontWeight: 700 }}>
+              {text(cat.title.ar, cat.title.en)}
+            </h2>
+            <button
+              onClick={() => removeCategory(catIdx)}
+              className="inline-flex items-center gap-2 border border-black/10 px-3 py-2 text-sm font-bold text-black hover:bg-neutral-100 transition"
+            >
+              <Trash2 size={14} /> {text('حذف التصنيف', 'Delete category')}
+            </button>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {cat.items.map((item, itemIdx) => (
+              <PublicItemCard
+                key={item.id}
+                item={item}
+                text={text}
+                lang={lang}
+                onDelete={() => removeItem(catIdx, itemIdx)}
+              />
+            ))}
+            {cat.items.length === 0 && (
+              <p className="col-span-3 py-8 text-center text-neutral-400 border border-dashed border-black/10">
+                {text('لا يوجد أصناف في هذا التصنيف', 'No items in this category yet')}
+              </p>
+            )}
+          </div>
+        </div>
+      ))}
+
+      {draft.menu.length === 0 && (
+        <p className="py-12 text-center text-neutral-400">
+          {text('لا يوجد تصنيفات بعد. أضف تصنيفاً جديداً من قسم إضافة الصنف.', 'No categories yet. Add one from the Add Item section.')}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function PublicItemCard({
+  item, text, lang, onDelete
+}: {
+  item: MenuItem;
+  text: (ar: string, en: string) => string;
+  lang: string;
+  onDelete: () => void;
+}) {
+  return (
+    <div className="group relative border border-black/10 bg-white overflow-hidden">
+      <div className="relative h-44 overflow-hidden bg-neutral-100">
+        <img src={item.image} alt={text(item.name.ar, item.name.en)} className="h-full w-full object-cover" />
+        <div className="absolute inset-0 flex items-start justify-between p-2">
+          {item.featured && (
+            <span className="inline-flex items-center gap-1 bg-black px-2 py-1 text-[10px] font-bold text-white">
+              <Star size={10} /> {text('مميز', 'Featured')}
+            </span>
+          )}
+          {item.vegetarian && (
+            <span className="inline-flex items-center gap-1 bg-emerald-600 px-2 py-1 text-[10px] font-bold text-white ms-auto">
+              <Leaf size={10} /> {text('نباتي', 'Veg')}
+            </span>
+          )}
+        </div>
+      </div>
+      <div className="p-4">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="font-black text-black">{text(item.name.ar, item.name.en)}</h3>
+          <span className="shrink-0 border border-black/10 px-2 py-0.5 text-xs font-black">
+            {item.price.toLocaleString(lang === 'ar' ? 'ar-JO' : 'en-US')} {text('د.أ', 'JOD')}
+          </span>
+        </div>
+        <p className="mt-1 text-xs leading-5 text-neutral-500">{text(item.description.ar, item.description.en)}</p>
+        <button
+          onClick={onDelete}
+          className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-neutral-400 hover:text-black transition"
+        >
+          <Trash2 size={13} /> {text('حذف', 'Delete')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ─── Menu Add Item ─── */
+function MenuAddSection({
+  draft, setDraft, text, lang
+}: {
+  draft: RestaurantData;
+  setDraft: (d: RestaurantData) => void;
+  text: (ar: string, en: string) => string;
+  lang: string;
+}) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [imageMode, setImageMode] = useState<'url' | 'upload'>('url');
+  const [imagePreview, setImagePreview] = useState('');
+  const [newCategoryName, setNewCategoryName] = useState({ ar: '', en: '' });
+  const [showNewCat, setShowNewCat] = useState(false);
+  const [successMsg, setSuccessMsg] = useState('');
+
+  const emptyForm = (): Omit<MenuItem, 'id'> & { categoryId: string } => ({
+    categoryId: draft.menu[0]?.id ?? '',
+    name: { ar: '', en: '' },
+    description: { ar: '', en: '' },
+    price: 0,
+    image: '',
+    featured: false,
+    vegetarian: false,
+  });
+
+  const [form, setForm] = useState(emptyForm);
+
+  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const result = ev.target?.result as string;
+      setImagePreview(result);
+      setForm((f) => ({ ...f, image: result }));
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function handleAddCategory() {
+    if (!newCategoryName.ar.trim()) return;
+    const newCat: MenuCategory = {
+      id: `cat-${Date.now()}`,
+      title: newCategoryName,
+      items: [],
+    };
+    const menu = [...draft.menu, newCat];
+    setDraft({ ...draft, menu });
+    setForm((f) => ({ ...f, categoryId: newCat.id }));
+    setNewCategoryName({ ar: '', en: '' });
+    setShowNewCat(false);
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!form.name.ar.trim() || !form.categoryId) return;
+
+    const newItem: MenuItem = {
+      id: `item-${Date.now()}`,
+      name: form.name,
+      description: form.description,
+      price: form.price,
+      image: form.image || draft.heroImage,
+      featured: form.featured,
+      vegetarian: form.vegetarian,
+    };
+
+    const menu = draft.menu.map((cat) =>
+      cat.id === form.categoryId ? { ...cat, items: [...cat.items, newItem] } : cat
+    );
+    setDraft({ ...draft, menu });
+    setForm(emptyForm());
+    setImagePreview('');
+    setSuccessMsg(text('تمت إضافة الصنف بنجاح!', 'Item added successfully!'));
+    window.setTimeout(() => setSuccessMsg(''), 2500);
+  }
+
+  return (
+    <div className="grid gap-6 md:grid-cols-[1fr_340px]">
+
+      {/* Form */}
+      <form onSubmit={handleSubmit} className="grid gap-5">
+
+        {successMsg && (
+          <div className="border border-emerald-200 bg-emerald-50 p-4 font-bold text-emerald-700">
+            ✓ {successMsg}
+          </div>
+        )}
+
+        {/* Category */}
+        <Card title={text('التصنيف', 'Category')}>
+          <div className="grid gap-3">
+            {draft.menu.length > 0 ? (
+              <select
+                value={form.categoryId}
+                onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
+                className="h-11 w-full border border-black/10 bg-white px-3 outline-none focus:border-black transition"
+              >
+                <option value="">{text('— اختر تصنيفاً —', '— Select a category —')}</option>
+                {draft.menu.map((cat) => (
+                  <option key={cat.id} value={cat.id}>{text(cat.title.ar, cat.title.en)}</option>
+                ))}
+              </select>
+            ) : (
+              <p className="text-sm text-neutral-500">{text('لا يوجد تصنيفات بعد. أضف تصنيفاً جديداً.', 'No categories yet. Add one below.')}</p>
+            )}
+
+            {!showNewCat ? (
+              <button type="button" onClick={() => setShowNewCat(true)} className="inline-flex items-center gap-2 text-sm font-bold text-black underline">
+                <Plus size={14} /> {text('إضافة تصنيف جديد', 'Add new category')}
+              </button>
+            ) : (
+              <div className="border border-black/10 bg-neutral-50 p-4 grid gap-3">
+                <p className="text-sm font-bold">{text('اسم التصنيف الجديد', 'New category name')}</p>
+                <input
+                  value={newCategoryName.ar}
+                  onChange={(e) => setNewCategoryName({ ...newCategoryName, ar: e.target.value })}
+                  placeholder={text('الاسم بالعربي', 'Arabic name')}
+                  className="h-10 w-full border border-black/10 px-3 outline-none focus:border-black transition"
+                />
+                <input
+                  value={newCategoryName.en}
+                  onChange={(e) => setNewCategoryName({ ...newCategoryName, en: e.target.value })}
+                  placeholder="English name"
+                  className="h-10 w-full border border-black/10 px-3 outline-none focus:border-black transition"
+                />
+                <div className="flex gap-2">
+                  <button type="button" onClick={handleAddCategory} className="bg-black px-4 py-2 text-sm font-bold text-white hover:bg-neutral-800 transition">
+                    {text('إضافة', 'Add')}
+                  </button>
+                  <button type="button" onClick={() => setShowNewCat(false)} className="border border-black/10 px-4 py-2 text-sm font-bold hover:bg-neutral-100 transition">
+                    {text('إلغاء', 'Cancel')}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </Card>
+
+        {/* Item details */}
+        <Card title={text('تفاصيل الصنف', 'Item Details')}>
+          <div className="grid gap-4 md:grid-cols-2">
+            <LocalizedField
+              label={text('اسم الصنف', 'Item Name')}
+              value={form.name}
+              onChange={(name) => setForm({ ...form, name })}
+            />
+            <LocalizedField
+              label={text('الوصف', 'Description')}
+              value={form.description}
+              onChange={(description) => setForm({ ...form, description })}
+              textarea
+            />
+            <div>
+              <label className="mb-2 block text-sm font-bold text-neutral-600">{text('السعر', 'Price')}</label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min={0}
+                  step={0.5}
+                  value={form.price}
+                  onChange={(e) => setForm({ ...form, price: Number(e.target.value) })}
+                  className="h-11 w-full border border-black/10 px-3 outline-none focus:border-black transition"
+                />
+                <span className="shrink-0 text-sm font-bold text-neutral-400">{text('د.أ', 'JOD')}</span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-6 pt-6">
+              <label className="flex cursor-pointer items-center gap-2 font-bold">
+                <input type="checkbox" checked={Boolean(form.featured)} onChange={(e) => setForm({ ...form, featured: e.target.checked })} className="h-4 w-4" />
+                <Star size={15} /> {text('مميز', 'Featured')}
+              </label>
+              <label className="flex cursor-pointer items-center gap-2 font-bold text-emerald-700">
+                <input type="checkbox" checked={Boolean(form.vegetarian)} onChange={(e) => setForm({ ...form, vegetarian: e.target.checked })} className="h-4 w-4" />
+                <Leaf size={15} /> {text('نباتي', 'Vegetarian')}
+              </label>
+            </div>
+          </div>
+        </Card>
+
+        {/* Image */}
+        <Card title={text('صورة الصنف', 'Item Image')}>
+          <div className="grid gap-4">
+            {/* Mode toggle */}
+            <div className="flex border border-black/10">
+              <button
+                type="button"
+                onClick={() => { setImageMode('url'); setImagePreview(''); }}
+                className={`flex flex-1 items-center justify-center gap-2 py-2.5 text-sm font-bold transition ${imageMode === 'url' ? 'bg-black text-white' : 'bg-white text-neutral-500 hover:text-black'}`}
+              >
+                <Link2 size={15} /> {text('رابط URL', 'Image URL')}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setImageMode('upload'); setForm((f) => ({ ...f, image: '' })); }}
+                className={`flex flex-1 items-center justify-center gap-2 py-2.5 text-sm font-bold transition ${imageMode === 'upload' ? 'bg-black text-white' : 'bg-white text-neutral-500 hover:text-black'}`}
+              >
+                <Upload size={15} /> {text('رفع صورة', 'Upload')}
+              </button>
+            </div>
+
+            {imageMode === 'url' ? (
+              <input
+                type="url"
+                value={form.image}
+                onChange={(e) => { setForm({ ...form, image: e.target.value }); setImagePreview(e.target.value); }}
+                placeholder="https://example.com/image.jpg"
+                className="h-11 w-full border border-black/10 px-3 outline-none focus:border-black transition"
+              />
+            ) : (
+              <div>
+                <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  className="flex w-full flex-col items-center gap-3 border-2 border-dashed border-black/20 bg-neutral-50 py-8 hover:border-black/40 transition"
+                >
+                  <Upload size={28} className="text-neutral-300" />
+                  <span className="text-sm font-bold text-neutral-500">
+                    {text('اضغط لاختيار صورة', 'Click to select image')}
+                  </span>
+                  <span className="text-xs text-neutral-400">
+                    {text('سيتم ربطها بالباك إند لاحقاً', 'Will be connected to backend later')}
+                  </span>
+                </button>
+              </div>
+            )}
+
+            {/* Preview */}
+            {(imagePreview || form.image) && (
+              <div className="relative">
+                <img
+                  src={imagePreview || form.image}
+                  alt="preview"
+                  className="h-48 w-full object-cover border border-black/10"
+                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                />
+                <button
+                  type="button"
+                  onClick={() => { setImagePreview(''); setForm((f) => ({ ...f, image: '' })); }}
+                  className="absolute top-2 end-2 bg-black p-1 text-white hover:bg-neutral-800"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            )}
+          </div>
+        </Card>
+
+        <button
+          type="submit"
+          className="inline-flex items-center justify-center gap-2 bg-black px-8 py-4 font-black text-white hover:bg-neutral-800 transition w-full md:w-auto"
+        >
+          <UtensilsCrossed size={18} /> {text('إضافة الصنف إلى المنيو', 'Add Item to Menu')}
+        </button>
+      </form>
+
+      {/* Live preview card */}
+      <div className="hidden md:block">
+        <p className="mb-3 text-xs font-bold uppercase tracking-widest text-neutral-400">{text('معاينة مباشرة', 'Live Preview')}</p>
+        <div className="border border-black/10 bg-white overflow-hidden sticky top-6">
+          <div className="relative h-44 bg-neutral-100 overflow-hidden">
+            {(imagePreview || form.image) ? (
+              <img
+                src={imagePreview || form.image}
+                alt=""
+                className="h-full w-full object-cover"
+                onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+              />
+            ) : (
+              <div className="flex h-full items-center justify-center text-neutral-300">
+                <UtensilsCrossed size={40} />
+              </div>
+            )}
+            {form.featured && (
+              <span className="absolute top-2 start-2 bg-black px-2 py-1 text-[10px] font-bold text-white">
+                ★ {text('مميز', 'Featured')}
+              </span>
+            )}
+          </div>
+          <div className="p-4">
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="font-black text-black">
+                {form.name.ar || text('اسم الصنف', 'Item name')}
+              </h3>
+              <span className="shrink-0 border border-black/10 px-2 py-0.5 text-xs font-black">
+                {form.price.toLocaleString(lang === 'ar' ? 'ar-JO' : 'en-US')} {text('د.أ', 'JOD')}
+              </span>
+            </div>
+            <p className="mt-1 text-xs leading-5 text-neutral-500">
+              {form.description.ar || text('الوصف يظهر هنا', 'Description appears here')}
+            </p>
+            {form.vegetarian && (
+              <span className="mt-2 inline-flex items-center gap-1 border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                <Leaf size={10} /> {text('نباتي', 'Vegetarian')}
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── Shared UI ─── */
+function Card({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="border border-black/10 bg-white p-5">
+      <h2 className="mb-5 text-lg font-black">{title}</h2>
       {children}
     </section>
   );
@@ -171,29 +666,48 @@ function EditorSection({ title, children }: { title: string; children: React.Rea
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-[#E1D1BF] bg-white p-5">
-      <p className="text-sm font-bold text-[#8B6B53]">{label}</p>
-      <p className="mt-2 text-3xl font-black">{value}</p>
+    <div className="border border-black/10 bg-white p-5">
+      <p className="text-xs font-bold uppercase tracking-widest text-neutral-400">{label}</p>
+      <p className="mt-2 text-4xl font-black">{value}</p>
     </div>
   );
 }
 
-function Field({ label, value, onChange, type = 'text' }: { label: string; value: string; onChange: (value: string) => void; type?: string }) {
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex gap-3 border-b border-black/5 pb-2">
+      <span className="w-28 shrink-0 font-bold text-neutral-500">{label}</span>
+      <span className="text-black">{value}</span>
+    </div>
+  );
+}
+
+function Field({ label, value, onChange, type = 'text' }: { label: string; value: string; onChange: (v: string) => void; type?: string }) {
   return (
     <label className="block">
-      <span className="mb-2 block text-sm font-bold text-[#5F4938]">{label}</span>
-      <input type={type} value={value} onChange={(event) => onChange(event.target.value)} className="h-11 w-full rounded-lg border border-[#E1D1BF] px-3 outline-none focus:border-[#7B1F19]" />
+      <span className="mb-2 block text-sm font-bold text-neutral-600">{label}</span>
+      <input type={type} value={value} onChange={(e) => onChange(e.target.value)} className="h-11 w-full border border-black/10 px-3 outline-none focus:border-black transition" />
     </label>
   );
 }
 
-function LocalizedField({ label, value, onChange, textarea = false }: { label: string; value: { ar: string; en: string }; onChange: (value: { ar: string; en: string }) => void; textarea?: boolean }) {
-  const Control = textarea ? 'textarea' : 'input';
+function LocalizedField({ label, value, onChange, textarea = false }: { label: string; value: { ar: string; en: string }; onChange: (v: { ar: string; en: string }) => void; textarea?: boolean }) {
+  const cls = "w-full border border-black/10 px-3 py-2 outline-none focus:border-black transition";
   return (
-    <div className="grid gap-3">
-      <span className="text-sm font-bold text-[#5F4938]">{label}</span>
-      <Control value={value.ar} onChange={(event) => onChange({ ...value, ar: event.target.value })} placeholder="Arabic" className="min-h-11 rounded-lg border border-[#E1D1BF] px-3 py-2 outline-none focus:border-[#7B1F19]" />
-      <Control value={value.en} onChange={(event) => onChange({ ...value, en: event.target.value })} placeholder="English" className="min-h-11 rounded-lg border border-[#E1D1BF] px-3 py-2 outline-none focus:border-[#7B1F19]" />
+    <div>
+      <span className="mb-2 block text-sm font-bold text-neutral-600">{label}</span>
+      <div className="grid gap-2">
+        {textarea
+          ? <>
+              <textarea value={value.ar} onChange={(e) => onChange({ ...value, ar: e.target.value })} placeholder="عربي" rows={3} className={cls} />
+              <textarea value={value.en} onChange={(e) => onChange({ ...value, en: e.target.value })} placeholder="English" rows={3} className={cls} />
+            </>
+          : <>
+              <input value={value.ar} onChange={(e) => onChange({ ...value, ar: e.target.value })} placeholder="عربي" className={`h-10 ${cls}`} />
+              <input value={value.en} onChange={(e) => onChange({ ...value, en: e.target.value })} placeholder="English" className={`h-10 ${cls}`} />
+            </>
+        }
+      </div>
     </div>
   );
 }
