@@ -2,7 +2,7 @@ import { projectId, publicAnonKey } from '../../../utils/supabase/info';
 import type { RestaurantData } from '../data/restaurantData';
 
 // ── Config ────────────────────────────────────────────────────────────────
-const BASE   = `https://${projectId}.supabase.co/functions/v1/server`;
+const BASE   = `https://${projectId}.supabase.co/functions/v1`;
 const PREFIX = '/make-server-cf64f9a2';
 
 // Admin token — must match the ADMIN_TOKEN Supabase secret on the server.
