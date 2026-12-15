@@ -2,7 +2,7 @@ import { Link, NavLink } from 'react-router';
 import { Menu as MenuIcon, X } from 'lucide-react';
 import { useState } from 'react';
 import { useRestaurant } from '../context/RestaurantContext';
-import logo from '../../imports/image-5.png';
+import { ThemeLogo } from './ThemeLogo';
 
 const navItems = [
   { to: '/', ar: 'الرئيسية', en: 'Home' },
@@ -40,7 +40,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-50 border-b border-border bg-background/90 backdrop-blur-xl">
       <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between px-4 md:px-8">
         <Link to="/" className="flex items-center">
-          <img src={logo} alt="Shesha Restaurant & Café" className="h-[44px] w-auto object-contain" />
+          <ThemeLogo height={44} />
         </Link>
 
         <div className="hidden items-center gap-3 md:flex">
