@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import SheshaLogo from '../../imports/SheshaLogo';
 import { loadTheme, THEME_EVENT, SiteTheme } from '../utils/theme';
 

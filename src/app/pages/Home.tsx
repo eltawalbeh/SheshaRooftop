@@ -1,3 +1,4 @@
+import React from 'react';
 import { Link } from 'react-router';
 import { CalendarDays, Clock, MapPin, MessageCircle } from 'lucide-react';
 import { useRestaurant } from '../context/RestaurantContext';
@@ -82,7 +83,6 @@ export function Home() {
           src={data.heroImage}
           alt={text(`${data.brand.ar} — ${data.tagline.ar}`, `${data.brand.en} — ${data.tagline.en}`)}
           className="absolute inset-0 h-full w-full object-cover opacity-60"
-          fetchpriority="high"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/80" />
         <div className="relative mx-auto flex min-h-[calc(100vh-76px)] max-w-7xl items-end px-4 pb-20 pt-24 md:px-8">
