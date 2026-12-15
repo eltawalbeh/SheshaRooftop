@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import logo from '../../../imports/image-5.png';
+import { ThemeLogo } from '../../components/ThemeLogo';
 import { useState, useRef, useEffect } from 'react';
 import { loadTheme, applyTheme, type SiteTheme } from '../../utils/theme';
 import {
@@ -102,7 +102,7 @@ function LoginScreen({ onLogin }: { onLogin: (u: AuthUser) => void }) {
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
-          <img src={logo} alt="Shesha" className="h-12 w-auto object-contain mx-auto" />
+          <div className="flex justify-center"><ThemeLogo height={48} /></div>
           <p className="mt-2 text-[10px] font-bold uppercase tracking-[0.25em] text-muted-foreground">Admin Panel</p>
         </div>
         <div className="border border-border bg-card p-6">
@@ -273,7 +273,7 @@ function Dashboard({ user, onLogout }: { user: AuthUser; onLogout: () => void })
   const SidebarInner = () => (
     <>
       <div className="flex items-center justify-between border-b border-border px-5 py-4 shrink-0">
-        <img src={logo} alt="Shesha" className="h-9 w-auto object-contain" />
+        <ThemeLogo height={36} />
         <button onClick={() => setMobileOpen(false)} className="text-muted-foreground hover:text-foreground lg:hidden">
           <X size={18} />
         </button>

@@ -1,5 +1,7 @@
 export type SiteTheme = 'dark' | 'light' | 'brand';
 
+export const THEME_EVENT = 'shesha:theme';
+
 const THEME_KEY = 'shesha_theme_v1';
 
 export function loadTheme(): SiteTheme {
@@ -14,6 +16,7 @@ export function applyTheme(theme: SiteTheme) {
   if (theme === 'light') html.classList.add('light');
   else if (theme === 'brand') html.classList.add('brand');
   localStorage.setItem(THEME_KEY, theme);
+  window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: theme }));
 }
 
 // Called once on app startup — applies cached theme immediately, then syncs from API
