@@ -67,6 +67,10 @@ function loadSeo(): SeoConfig {
   catch { return defaultSeo; }
 }
 
+function at(lang: string, ar: string, en: string): string {
+  return lang === 'ar' ? ar : en;
+}
+
 /* ═══════════════════════════════════════════
    ENTRY
 ═══════════════════════════════════════════ */
@@ -86,6 +90,7 @@ function AdminShell() {
 ═══════════════════════════════════════════ */
 
 function LoginScreen({ onLogin }: { onLogin: (u: AuthUser) => void }) {
+  const { lang } = useRestaurant();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
@@ -94,16 +99,18 @@ function LoginScreen({ onLogin }: { onLogin: (u: AuthUser) => void }) {
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const match = USERS.find(u => u.username === username.trim() && u.password === password);
-    if (!match) { setError('Incorrect username or password'); return; }
+    if (!match) { setError(at(lang, 'اسم المستخدم أو كلمة المرور غير صحيحة', 'Incorrect username or password')); return; }
     onLogin({ username: match.username, role: match.role, displayName: match.displayName });
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
+    <div className="min-h-screen bg-background flex items-center justify-center p-4" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
           <div className="flex justify-center"><ThemeLogo height={48} /></div>
-          <p className="mt-2 text-[10px] font-bold uppercase tracking-[0.25em] text-muted-foreground">Admin Panel</p>
+          <p className="mt-2 text-[10px] font-bold uppercase tracking-[0.25em] text-muted-foreground">
+            {at(lang, 'لوحة الإدارة', 'Admin Panel')}
+          </p>
         </div>
         <div className="border border-border bg-card p-6">
           {error && (
@@ -113,16 +120,21 @@ function LoginScreen({ onLogin }: { onLogin: (u: AuthUser) => void }) {
           )}
           <form onSubmit={handleSubmit} className="grid gap-4">
             <div>
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted-foreground">Username</label>
+              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                {at(lang, 'اسم المستخدم', 'Username')}
+              </label>
               <div className="relative">
                 <User size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                <input value={username} onChange={e => setUsername(e.target.value)} placeholder="username"
+                <input value={username} onChange={e => setUsername(e.target.value)}
+                  placeholder={at(lang, 'اسم المستخدم', 'username')}
                   className="h-11 w-full border border-border bg-background ps-9 pe-3 text-foreground outline-none focus:border-ring transition placeholder:text-muted-foreground/50"
                   autoComplete="username" />
               </div>
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted-foreground">Password</label>
+              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                {at(lang, 'كلمة المرور', 'Password')}
+              </label>
               <div className="relative">
                 <Lock size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <input type={show ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)}
@@ -137,11 +149,13 @@ function LoginScreen({ onLogin }: { onLogin: (u: AuthUser) => void }) {
             </div>
             <button type="submit"
               className="mt-1 h-11 w-full bg-primary font-black text-primary-foreground hover:bg-primary/90 transition text-sm">
-              Sign In
+              {at(lang, 'تسجيل الدخول', 'Sign In')}
             </button>
           </form>
         </div>
-        <p className="mt-5 text-center text-xs text-muted-foreground/60">Shesha Rooftop · Admin Panel</p>
+        <p className="mt-5 text-center text-xs text-muted-foreground/60">
+          {at(lang, 'شيشة روف توب · لوحة الإدارة', 'Shesha Rooftop · Admin Panel')}
+        </p>
       </div>
     </div>
   );
@@ -154,44 +168,47 @@ function LoginScreen({ onLogin }: { onLogin: (u: AuthUser) => void }) {
 type NavItem = { id: Section; label: string; icon: React.ReactNode };
 type NavGroup = { label: string; superAdminOnly?: boolean; items: NavItem[] };
 
-const NAV_GROUPS: NavGroup[] = [
-  {
-    label: 'General',
-    items: [
-      { id: 'overview', label: 'Overview', icon: <LayoutDashboard size={15} /> },
-    ],
-  },
-  {
-    label: 'Website Content',
-    superAdminOnly: true,
-    items: [
-      { id: 'brand',   label: 'Brand & Homepage', icon: <Building2 size={15} /> },
-      { id: 'contact', label: 'Contact Info',      icon: <Phone size={15} /> },
-    ],
-  },
-  {
-    label: 'Menu',
-    items: [
-      { id: 'menu-table', label: 'All Items',    icon: <UtensilsCrossed size={15} /> },
-      { id: 'menu-add',   label: 'Add Item',     icon: <PlusCircle size={15} /> },
-      { id: 'menu-bulk',  label: 'Bulk Import',  icon: <Plus size={15} /> },
-    ],
-  },
-  {
-    label: 'Marketing',
-    superAdminOnly: true,
-    items: [
-      { id: 'seo', label: 'SEO & Tracking', icon: <Search size={15} /> },
-    ],
-  },
-  {
-    label: 'System',
-    superAdminOnly: true,
-    items: [
-      { id: 'system', label: 'Settings & Reset', icon: <Shield size={15} /> },
-    ],
-  },
-];
+function getNavGroups(lang: string): NavGroup[] {
+  const l = (ar: string, en: string) => lang === 'ar' ? ar : en;
+  return [
+    {
+      label: l('عام', 'General'),
+      items: [
+        { id: 'overview', label: l('نظرة عامة', 'Overview'), icon: <LayoutDashboard size={15} /> },
+      ],
+    },
+    {
+      label: l('محتوى الموقع', 'Website Content'),
+      superAdminOnly: true,
+      items: [
+        { id: 'brand',   label: l('الهوية والصفحة الرئيسية', 'Brand & Homepage'), icon: <Building2 size={15} /> },
+        { id: 'contact', label: l('معلومات التواصل', 'Contact Info'),             icon: <Phone size={15} /> },
+      ],
+    },
+    {
+      label: l('القائمة', 'Menu'),
+      items: [
+        { id: 'menu-table', label: l('جميع الأصناف', 'All Items'),   icon: <UtensilsCrossed size={15} /> },
+        { id: 'menu-add',   label: l('إضافة صنف', 'Add Item'),       icon: <PlusCircle size={15} /> },
+        { id: 'menu-bulk',  label: l('استيراد جماعي', 'Bulk Import'), icon: <Plus size={15} /> },
+      ],
+    },
+    {
+      label: l('التسويق', 'Marketing'),
+      superAdminOnly: true,
+      items: [
+        { id: 'seo', label: l('السيو والتتبع', 'SEO & Tracking'), icon: <Search size={15} /> },
+      ],
+    },
+    {
+      label: l('النظام', 'System'),
+      superAdminOnly: true,
+      items: [
+        { id: 'system', label: l('الإعدادات والإعادة', 'Settings & Reset'), icon: <Shield size={15} /> },
+      ],
+    },
+  ];
+}
 
 /* ═══════════════════════════════════════════
    DASHBOARD
@@ -211,12 +228,13 @@ function Dashboard({ user, onLogout }: { user: AuthUser; onLogout: () => void })
   const isDirty = JSON.stringify(draft) !== savedDataSnap || JSON.stringify(seo) !== savedSeoSnap;
 
   const isSuperAdmin = user.role === 'superadmin';
-  const visibleGroups = NAV_GROUPS.filter(g => !g.superAdminOnly || isSuperAdmin);
+  const navGroups = getNavGroups(lang);
+  const visibleGroups = navGroups.filter(g => !g.superAdminOnly || isSuperAdmin);
   const allowedSections: Section[] = isSuperAdmin
     ? ['overview', 'brand', 'contact', 'menu-table', 'menu-add', 'menu-bulk', 'seo', 'system']
     : ['overview', 'menu-table', 'menu-add', 'menu-bulk'];
 
-  const currentLabel = NAV_GROUPS.flatMap(g => g.items).find(i => i.id === section)?.label ?? 'Overview';
+  const currentLabel = navGroups.flatMap(g => g.items).find(i => i.id === section)?.label ?? at(lang, 'نظرة عامة', 'Overview');
   const totalItems = draft.menu.reduce((s, c) => s + c.items.length, 0);
 
   // Hydrate SEO from API on first load
@@ -291,7 +309,7 @@ function Dashboard({ user, onLogout }: { user: AuthUser; onLogout: () => void })
           </div>
           <div className="min-w-0">
             <p className="text-xs font-bold text-foreground truncate">{user.displayName}</p>
-            <p className="text-[10px] text-muted-foreground">{user.role === 'superadmin' ? 'Super Admin' : 'Admin'}</p>
+            <p className="text-[10px] text-muted-foreground">{user.role === 'superadmin' ? at(lang, 'مدير عام', 'Super Admin') : at(lang, 'مدير', 'Admin')}</p>
           </div>
         </div>
         <button onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
@@ -300,11 +318,11 @@ function Dashboard({ user, onLogout }: { user: AuthUser; onLogout: () => void })
         </button>
         <Link to="/" target="_blank"
           className="flex items-center gap-2.5 px-3 py-2 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition">
-          <ExternalLink size={14} /> View Site
+          <ExternalLink size={14} /> {at(lang, 'عرض الموقع', 'View Site')}
         </Link>
         <button onClick={onLogout}
           className="flex w-full items-center gap-2.5 px-3 py-2 text-sm font-bold text-muted-foreground hover:text-red-400 hover:bg-foreground/5 transition">
-          <LogOut size={14} /> Sign Out
+          <LogOut size={14} /> {at(lang, 'تسجيل الخروج', 'Sign Out')}
         </button>
       </div>
     </>
@@ -333,7 +351,7 @@ function Dashboard({ user, onLogout }: { user: AuthUser; onLogout: () => void })
             <MenuIcon size={20} />
           </button>
           <div className="flex-1 min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Admin Dashboard</p>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{at(lang, 'لوحة الإدارة', 'Admin Dashboard')}</p>
             <h1 className="text-base font-black text-foreground truncate">{currentLabel}</h1>
           </div>
           <div className="flex items-center gap-3 shrink-0">
@@ -345,18 +363,18 @@ function Dashboard({ user, onLogout }: { user: AuthUser; onLogout: () => void })
             {isDirty && saveState === 'idle' && !saveError && (
               <span className="hidden sm:flex items-center gap-1.5 text-xs font-bold text-amber-400">
                 <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />
-                Unsaved changes
+                {at(lang, 'تغييرات غير محفوظة', 'Unsaved changes')}
               </span>
             )}
             {saveState === 'saving' && (
               <span className="hidden sm:flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
                 <span className="h-1.5 w-1.5 rounded-full bg-neutral-400 animate-pulse" />
-                Saving to Supabase…
+                {at(lang, 'جارٍ الحفظ…', 'Saving to Supabase…')}
               </span>
             )}
             {saveState === 'saved' && (
               <span className="hidden sm:flex items-center gap-1.5 text-xs font-bold text-emerald-400">
-                <Wifi size={13} /> Saved to cloud
+                <Wifi size={13} /> {at(lang, 'تم الحفظ', 'Saved to cloud')}
               </span>
             )}
             <button onClick={commit} disabled={saveState === 'saving'}
@@ -365,13 +383,13 @@ function Dashboard({ user, onLogout }: { user: AuthUser; onLogout: () => void })
                   ? 'bg-primary text-primary-foreground hover:bg-primary/90'
                   : 'bg-foreground/10 text-muted-foreground hover:bg-foreground/15 hover:text-foreground'
               }`}>
-              <Save size={14} /> {saveState === 'saving' ? 'Saving…' : 'Save'}
+              <Save size={14} /> {saveState === 'saving' ? at(lang, 'جارٍ الحفظ…', 'Saving…') : at(lang, 'حفظ', 'Save')}
             </button>
           </div>
         </header>
 
         <main className="flex-1 p-4 md:p-6 overflow-auto">
-          {section === 'overview'   && <OverviewSection draft={draft} totalItems={totalItems} seo={seo} navigate={navigate} />}
+          {section === 'overview'   && <OverviewSection draft={draft} totalItems={totalItems} seo={seo} navigate={navigate} text={text} lang={lang} />}
           {section === 'brand'      && <BrandSection draft={draft} setDraft={setDraft} text={text} />}
           {section === 'contact'    && <ContactSection draft={draft} setDraft={setDraft} text={text} />}
           {section === 'menu-table' && <MenuTableSection draft={draft} setDraft={setDraft} text={text} lang={lang} />}
@@ -379,7 +397,7 @@ function Dashboard({ user, onLogout }: { user: AuthUser; onLogout: () => void })
           {section === 'menu-bulk'  && <MenuBulkSection draft={draft} setDraft={setDraft} text={text} lang={lang} navigate={navigate} />}
           {section === 'seo'        && <SeoSection seo={seo} setSeo={setSeo} data={draft} text={text} />}
           {section === 'system'     && (
-            <SystemSection onReset={async () => {
+            <SystemSection lang={lang} onReset={async () => {
               resetData();
               setDraft(defaultRestaurantData);
               setSavedDataSnap(JSON.stringify(defaultRestaurantData));
@@ -426,9 +444,10 @@ function SidebarGroup({ group, section, navigate }: {
    OVERVIEW
 ═══════════════════════════════════════════ */
 
-function OverviewSection({ draft, totalItems, seo, navigate }: {
+function OverviewSection({ draft, totalItems, seo, navigate, text, lang }: {
   draft: RestaurantData; totalItems: number;
   seo: SeoConfig; navigate: (s: Section) => void;
+  text: (ar: string, en: string) => string; lang: string;
 }) {
   const allItems = draft.menu.flatMap(c => c.items);
   const missingImages  = allItems.filter(i => !i.image).length;
@@ -439,33 +458,33 @@ function OverviewSection({ draft, totalItems, seo, navigate }: {
 
   type HealthStatus = 'ok' | 'warn' | 'info';
   const health: { label: string; value: string; status: HealthStatus; action?: () => void }[] = [
-    { label: 'Menu',           value: `${totalItems} items · ${draft.menu.length} categories`, status: totalItems > 0 ? 'ok' : 'warn', action: totalItems === 0 ? () => navigate('menu-add') : undefined },
-    { label: 'Missing Images', value: missingImages > 0 ? `${missingImages} item${missingImages > 1 ? 's' : ''} without image` : 'All items have images', status: missingImages > 0 ? 'warn' : 'ok', action: missingImages > 0 ? () => navigate('menu-table') : undefined },
-    { label: 'Featured Items', value: `${featuredCount} featured`, status: 'info' },
-    { label: 'SEO & Tracking', value: seoConnected ? 'Connected' : 'Not connected', status: seoConnected ? 'ok' : 'warn', action: () => navigate('seo') },
-    { label: 'WhatsApp',       value: waConnected ? draft.whatsapp : 'Not set', status: waConnected ? 'ok' : 'warn', action: waConnected ? undefined : () => navigate('contact') },
-    { label: 'Hero Image',     value: heroSet ? 'Set' : 'Not set', status: heroSet ? 'ok' : 'warn', action: heroSet ? undefined : () => navigate('brand') },
+    { label: text('القائمة', 'Menu'), value: text(`${totalItems} صنف · ${draft.menu.length} فئات`, `${totalItems} items · ${draft.menu.length} categories`), status: totalItems > 0 ? 'ok' : 'warn', action: totalItems === 0 ? () => navigate('menu-add') : undefined },
+    { label: text('الصور الناقصة', 'Missing Images'), value: missingImages > 0 ? text(`${missingImages} صنف بدون صورة`, `${missingImages} item${missingImages > 1 ? 's' : ''} without image`) : text('جميع الأصناف لها صور', 'All items have images'), status: missingImages > 0 ? 'warn' : 'ok', action: missingImages > 0 ? () => navigate('menu-table') : undefined },
+    { label: text('الأصناف المميزة', 'Featured Items'), value: text(`${featuredCount} مميز`, `${featuredCount} featured`), status: 'info' },
+    { label: text('السيو والتتبع', 'SEO & Tracking'), value: seoConnected ? text('متصل', 'Connected') : text('غير متصل', 'Not connected'), status: seoConnected ? 'ok' : 'warn', action: () => navigate('seo') },
+    { label: 'WhatsApp', value: waConnected ? draft.whatsapp : text('غير محدد', 'Not set'), status: waConnected ? 'ok' : 'warn', action: waConnected ? undefined : () => navigate('contact') },
+    { label: text('صورة الغلاف', 'Hero Image'), value: heroSet ? text('محددة', 'Set') : text('غير محددة', 'Not set'), status: heroSet ? 'ok' : 'warn', action: heroSet ? undefined : () => navigate('brand') },
   ];
 
   const quick = [
-    { label: 'Add Menu Item',  icon: <PlusCircle size={15} />,     action: () => navigate('menu-add') },
-    { label: 'Bulk Import',    icon: <Plus size={15} />,           action: () => navigate('menu-bulk') },
-    { label: 'Edit Menu',      icon: <UtensilsCrossed size={15} />, action: () => navigate('menu-table') },
-    { label: 'Brand & Hero',   icon: <Building2 size={15} />,      action: () => navigate('brand') },
-    { label: 'SEO & Tracking', icon: <Search size={15} />,         action: () => navigate('seo') },
-    { label: 'View Website',   icon: <ExternalLink size={15} />,   action: () => window.open('/', '_blank') },
+    { label: text('إضافة صنف', 'Add Menu Item'),   icon: <PlusCircle size={15} />,      action: () => navigate('menu-add') },
+    { label: text('استيراد جماعي', 'Bulk Import'), icon: <Plus size={15} />,            action: () => navigate('menu-bulk') },
+    { label: text('تعديل القائمة', 'Edit Menu'),   icon: <UtensilsCrossed size={15} />, action: () => navigate('menu-table') },
+    { label: text('الهوية والغلاف', 'Brand & Hero'), icon: <Building2 size={15} />,     action: () => navigate('brand') },
+    { label: text('السيو والتتبع', 'SEO & Tracking'), icon: <Search size={15} />,       action: () => navigate('seo') },
+    { label: text('عرض الموقع', 'View Website'),   icon: <ExternalLink size={15} />,    action: () => window.open('/', '_blank') },
   ];
 
   return (
     <div className="grid gap-6 max-w-4xl">
       <div className="grid grid-cols-3 gap-3">
-        <Metric label="Categories" value={String(draft.menu.length)} />
-        <Metric label="Items"      value={String(totalItems)} />
-        <Metric label="Featured"   value={String(featuredCount)} />
+        <Metric label={text('الفئات', 'Categories')} value={String(draft.menu.length)} />
+        <Metric label={text('الأصناف', 'Items')}     value={String(totalItems)} />
+        <Metric label={text('المميزة', 'Featured')}  value={String(featuredCount)} />
       </div>
 
       <section>
-        <SectionHeader title="Site Health" subtitle="Is your website ready?" />
+        <SectionHeader title={text('صحة الموقع', 'Site Health')} subtitle={text('هل موقعك جاهز؟', 'Is your website ready?')} />
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {health.map((h, i) => {
             const colors = { ok: 'border-emerald-900/40 bg-emerald-950/20', warn: 'border-amber-900/40 bg-amber-950/20', info: 'border-border bg-card' };
@@ -479,7 +498,7 @@ function OverviewSection({ draft, totalItems, seo, navigate }: {
                 <p className="text-sm font-bold text-foreground ps-3.5">{h.value}</p>
                 {h.action && h.status === 'warn' && (
                   <button onClick={h.action} className="mt-2 ms-3.5 text-xs font-bold text-amber-400 hover:text-amber-300 transition underline">
-                    Fix →
+                    {text('إصلاح', 'Fix')} →
                   </button>
                 )}
               </div>
@@ -489,7 +508,7 @@ function OverviewSection({ draft, totalItems, seo, navigate }: {
       </section>
 
       <section>
-        <SectionHeader title="Quick Actions" />
+        <SectionHeader title={text('إجراءات سريعة', 'Quick Actions')} />
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {quick.map((a, i) => (
             <button key={i} onClick={a.action}
@@ -501,12 +520,12 @@ function OverviewSection({ draft, totalItems, seo, navigate }: {
       </section>
 
       <section>
-        <SectionHeader title="Quick Info" />
+        <SectionHeader title={text('معلومات سريعة', 'Quick Info')} />
         <div className="border border-border bg-card divide-y divide-border/50">
-          <Row label="Brand"   value={`${draft.brand.ar} / ${draft.brand.en}`} />
-          <Row label="Phone"   value={draft.phone || '—'} />
-          <Row label="Email"   value={draft.email || '—'} />
-          <Row label="Address" value={draft.address.en || '—'} />
+          <Row label={text('الاسم', 'Brand')}   value={`${draft.brand.ar} / ${draft.brand.en}`} />
+          <Row label={text('الهاتف', 'Phone')}  value={draft.phone || '—'} />
+          <Row label={text('البريد', 'Email')}  value={draft.email || '—'} />
+          <Row label={text('العنوان', 'Address')} value={draft.address.en || '—'} />
         </div>
       </section>
     </div>
@@ -523,7 +542,7 @@ function BrandSection({ draft, setDraft, text }: {
 }) {
   return (
     <div className="grid gap-6 max-w-3xl">
-      <Card title="Brand Identity" subtitle="Restaurant name and taglines shown throughout the site">
+      <Card title={text('هوية العلامة التجارية', 'Brand Identity')} subtitle={text('اسم المطعم والشعارات تظهر في كل الموقع', 'Restaurant name and taglines shown throughout the site')}>
         <div className="grid gap-4 md:grid-cols-2">
           <LocalizedField label="Restaurant Name" value={draft.brand}        onChange={v => setDraft({ ...draft, brand: v })} />
           <LocalizedField label="Tagline"          value={draft.tagline}     onChange={v => setDraft({ ...draft, tagline: v })} />
@@ -533,7 +552,7 @@ function BrandSection({ draft, setDraft, text }: {
           <LocalizedField label="Story Text"       value={draft.story}       onChange={v => setDraft({ ...draft, story: v })} textarea />
         </div>
       </Card>
-      <Card title="Images & Social" subtitle="Hero background and social links">
+      <Card title={text('الصور والتواصل الاجتماعي', 'Images & Social')} subtitle={text('صورة الغلاف وروابط التواصل', 'Hero background and social links')}>
         <div className="grid gap-4">
           <ImageUrlField label="Hero Image URL" hint="Recommended: 1800 × 900px" value={draft.heroImage} onChange={v => setDraft({ ...draft, heroImage: v })} />
           <Field label="Instagram URL" value={draft.instagram} onChange={v => setDraft({ ...draft, instagram: v })} />
@@ -554,7 +573,7 @@ function ContactSection({ draft, setDraft, text }: {
   const waValid = /^\d{10,15}$/.test(draft.whatsapp);
   return (
     <div className="grid gap-6 max-w-3xl">
-      <Card title="Contact Details" subtitle="Shown in the footer and contact page">
+      <Card title={text('تفاصيل التواصل', 'Contact Details')} subtitle={text('تظهر في الترويسة السفلية وصفحة التواصل', 'Shown in the footer and contact page')}>
         <div className="grid gap-4 md:grid-cols-2">
           <LocalizedField label="Address"       value={draft.address} onChange={v => setDraft({ ...draft, address: v })} />
           <LocalizedField label="Opening Hours" value={draft.hours}   onChange={v => setDraft({ ...draft, hours: v })} />
@@ -679,13 +698,13 @@ function MenuTableSection({ draft, setDraft, text, lang }: {
   const TableHead = () => (
     <thead>
       <tr className="border-b border-border text-[10px] uppercase tracking-wider text-muted-foreground">
-        <th className="px-4 py-2.5 text-start w-12">Img</th>
-        <th className="px-4 py-2.5 text-start">Item</th>
-        <th className="px-4 py-2.5 text-start hidden md:table-cell">Category</th>
-        <th className="px-4 py-2.5 text-end">Price</th>
+        <th className="px-4 py-2.5 text-start w-12">{text('صورة', 'Img')}</th>
+        <th className="px-4 py-2.5 text-start">{text('الصنف', 'Item')}</th>
+        <th className="px-4 py-2.5 text-start hidden md:table-cell">{text('الفئة', 'Category')}</th>
+        <th className="px-4 py-2.5 text-end">{text('السعر', 'Price')}</th>
         <th className="px-4 py-2.5 text-center"><Star size={11} className="mx-auto" /></th>
         <th className="px-4 py-2.5 text-center"><Leaf size={11} className="mx-auto" /></th>
-        <th className="px-4 py-2.5 text-end">Actions</th>
+        <th className="px-4 py-2.5 text-end">{text('إجراءات', 'Actions')}</th>
       </tr>
     </thead>
   );
@@ -696,7 +715,7 @@ function MenuTableSection({ draft, setDraft, text, lang }: {
       <div className="flex items-center gap-3">
         <div className="relative flex-1 min-w-0 max-w-sm">
           <Search size={13} className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <input value={filter} onChange={e => setFilter(e.target.value)} placeholder="Search items…"
+          <input value={filter} onChange={e => setFilter(e.target.value)} placeholder={text('بحث في الأصناف…', 'Search items…')}
             className="h-9 w-full border border-border bg-card ps-8 pe-8 text-sm text-foreground outline-none focus:border-white/25 transition placeholder:text-muted-foreground/50" />
           {filter && (
             <button onClick={() => setFilter('')} className="absolute end-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
@@ -705,7 +724,7 @@ function MenuTableSection({ draft, setDraft, text, lang }: {
           )}
         </div>
         <span className="text-xs text-muted-foreground shrink-0">
-          {filter ? `${filtered.length} result${filtered.length !== 1 ? 's' : ''}` : `${allItems.length} item${allItems.length !== 1 ? 's' : ''}`}
+          {filter ? text(`${filtered.length} نتيجة`, `${filtered.length} result${filtered.length !== 1 ? 's' : ''}`) : text(`${allItems.length} صنف`, `${allItems.length} item${allItems.length !== 1 ? 's' : ''}`)}
         </span>
       </div>
 
@@ -717,7 +736,7 @@ function MenuTableSection({ draft, setDraft, text, lang }: {
             <tbody>
               {filtered.length > 0
                 ? filtered.map(f => <TableRow key={f.item.id} {...f} />)
-                : <tr><td colSpan={7} className="px-4 py-10 text-center text-sm text-muted-foreground">No results for "{filter}"</td></tr>
+                : <tr><td colSpan={7} className="px-4 py-10 text-center text-sm text-muted-foreground">{text(`لا نتائج لـ "${filter}"`, `No results for "${filter}"`)}</td></tr>
               }
             </tbody>
           </table>
@@ -725,7 +744,7 @@ function MenuTableSection({ draft, setDraft, text, lang }: {
       ) : draft.menu.length === 0 ? (
         <div className="py-16 text-center border border-dashed border-border">
           <UtensilsCrossed size={32} className="mx-auto mb-3 text-muted-foreground/60" />
-          <p className="text-sm text-muted-foreground">No categories yet. Add your first item.</p>
+          <p className="text-sm text-muted-foreground">{text('لا توجد فئات بعد. أضف أول صنف.', 'No categories yet. Add your first item.')}</p>
         </div>
       ) : (
         draft.menu.map((cat, catIdx) => (
@@ -737,11 +756,11 @@ function MenuTableSection({ draft, setDraft, text, lang }: {
               </span>
               <button onClick={() => removeCategory(catIdx)}
                 className="flex items-center gap-1 text-xs text-muted-foreground/60 hover:text-red-400 transition">
-                <Trash2 size={11} /> Delete
+                <Trash2 size={11} /> {text('حذف', 'Delete')}
               </button>
             </div>
             {cat.items.length === 0 ? (
-              <p className="px-4 py-5 text-center text-xs text-muted-foreground/60">No items in this category</p>
+              <p className="px-4 py-5 text-center text-xs text-muted-foreground/60">{text('لا توجد أصناف في هذه الفئة', 'No items in this category')}</p>
             ) : (
               <table className="w-full text-sm">
                 <TableHead />
@@ -791,7 +810,7 @@ function EditItemModal({ item, catIdx, itemIdx, categories, text, lang, onSave, 
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="w-full max-w-lg bg-card border border-border flex flex-col max-h-[90vh]" dir="ltr">
         <div className="flex items-center justify-between border-b border-border px-5 py-4 shrink-0">
-          <h2 className="font-black text-foreground">Edit Item</h2>
+          <h2 className="font-black text-foreground">{text('تعديل الصنف', 'Edit Item')}</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition"><X size={18} /></button>
         </div>
         <div className="flex-1 overflow-y-auto p-5 grid gap-4">
@@ -850,10 +869,10 @@ function EditItemModal({ item, catIdx, itemIdx, categories, text, lang, onSave, 
           </div>
         </div>
         <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-4 shrink-0">
-          <button onClick={onClose} className="border border-border px-4 py-2 text-sm font-bold text-foreground hover:bg-foreground/5 transition">Cancel</button>
+          <button onClick={onClose} className="border border-border px-4 py-2 text-sm font-bold text-foreground hover:bg-foreground/5 transition">{text('إلغاء', 'Cancel')}</button>
           <button onClick={() => isValid && onSave(form, catIdx, itemIdx)} disabled={!isValid}
             className="bg-primary px-5 py-2 text-sm font-black text-primary-foreground hover:bg-primary/90 transition disabled:opacity-40 disabled:cursor-not-allowed">
-            Save Changes
+            {text('حفظ التغييرات', 'Save Changes')}
           </button>
         </div>
       </div>
@@ -911,7 +930,7 @@ function MenuAddSection({ draft, setDraft, text, lang, navigate }: {
     setDraft({ ...draft, menu });
     setForm(emptyForm());
     setImagePreview('');
-    setSuccessMsg('Item added!');
+    setSuccessMsg(text('تمت الإضافة!', 'Item added!'));
     setTimeout(() => setSuccessMsg(''), 2500);
   }
 
@@ -926,23 +945,23 @@ function MenuAddSection({ draft, setDraft, text, lang, navigate }: {
           </div>
         )}
 
-        <Card title="Category">
+        <Card title={text('الفئة', 'Category')}>
           <div className="grid gap-3">
             {draft.menu.length > 0 && (
               <select value={form.categoryId} onChange={e => setForm({ ...form, categoryId: e.target.value })}
                 className="h-11 w-full border border-border bg-muted px-3 text-foreground outline-none focus:border-ring transition">
-                <option value="">— Select category —</option>
+                <option value="">{text('— اختر الفئة —', '— Select category —')}</option>
                 {draft.menu.map(c => <option key={c.id} value={c.id}>{text(c.title.ar, c.title.en)}</option>)}
               </select>
             )}
             {!showNewCat ? (
               <button type="button" onClick={() => setShowNewCat(true)}
                 className="inline-flex items-center gap-1.5 text-sm font-bold text-foreground/70 hover:text-foreground transition w-fit">
-                <Plus size={14} /> Add new category
+                <Plus size={14} /> {text('إضافة فئة جديدة', 'Add new category')}
               </button>
             ) : (
               <div className="border border-border bg-muted p-4 grid gap-3">
-                <FieldLabel>New Category Name</FieldLabel>
+                <FieldLabel>{text('اسم الفئة الجديدة', 'New Category Name')}</FieldLabel>
                 <input value={newCatName.ar} onChange={e => setNewCatName({ ...newCatName, ar: e.target.value })}
                   placeholder="الاسم بالعربي" dir="rtl"
                   className="h-10 w-full border border-border bg-card px-3 text-foreground outline-none focus:border-ring transition placeholder:text-muted-foreground/50" />
@@ -950,15 +969,15 @@ function MenuAddSection({ draft, setDraft, text, lang, navigate }: {
                   placeholder="English name"
                   className="h-10 w-full border border-border bg-card px-3 text-foreground outline-none focus:border-ring transition placeholder:text-muted-foreground/50" />
                 <div className="flex gap-2">
-                  <button type="button" onClick={addCategory} className="bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:bg-primary/90 transition">Add</button>
-                  <button type="button" onClick={() => setShowNewCat(false)} className="border border-border px-4 py-2 text-sm font-bold text-foreground hover:bg-foreground/5 transition">Cancel</button>
+                  <button type="button" onClick={addCategory} className="bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:bg-primary/90 transition">{text('إضافة', 'Add')}</button>
+                  <button type="button" onClick={() => setShowNewCat(false)} className="border border-border px-4 py-2 text-sm font-bold text-foreground hover:bg-foreground/5 transition">{text('إلغاء', 'Cancel')}</button>
                 </div>
               </div>
             )}
           </div>
         </Card>
 
-        <Card title="Item Details">
+        <Card title={text('تفاصيل الصنف', 'Item Details')}>
           <div className="grid gap-4">
             <LocalizedField label="Item Name" value={form.name} onChange={v => setForm({ ...form, name: v })} />
             {form.name.ar && !form.name.en && <Warn>English name required</Warn>}
@@ -985,7 +1004,7 @@ function MenuAddSection({ draft, setDraft, text, lang, navigate }: {
 
         {/* SEO Preview — shows how this item appears in Google / AI search results */}
         {(form.name.en || form.name.ar) && (
-          <Card title="SEO Preview" subtitle="How this item looks in Google & AI search results">
+          <Card title={text('معاينة نتيجة البحث', 'SEO Preview')} subtitle={text('كيف يظهر الصنف في Google ومحركات بحث الذكاء الاصطناعي', 'How this item looks in Google & AI search results')}>
             <div className="border border-border bg-background p-4 rounded-sm font-sans text-sm max-w-lg">
               <p className="text-xs text-muted-foreground mb-1">google.com › shesha-rooftop › menu</p>
               <p className="text-[15px] font-bold text-blue-400 truncate">
@@ -1003,7 +1022,7 @@ function MenuAddSection({ draft, setDraft, text, lang, navigate }: {
           </Card>
         )}
 
-        <Card title="Item Image">
+        <Card title={text('صورة الصنف', 'Item Image')}>
           <div className="grid gap-3">
             <div className="flex border border-border">
               {(['url', 'upload'] as const).map(mode => (
@@ -1044,13 +1063,13 @@ function MenuAddSection({ draft, setDraft, text, lang, navigate }: {
 
         <button type="submit" disabled={!isValid}
           className="inline-flex items-center justify-center gap-2 bg-primary px-8 py-3.5 font-black text-primary-foreground hover:bg-primary/90 transition w-full md:w-auto disabled:opacity-40 disabled:cursor-not-allowed">
-          <UtensilsCrossed size={16} /> Add to Menu
+          <UtensilsCrossed size={16} /> {text('إضافة إلى القائمة', 'Add to Menu')}
         </button>
       </form>
 
       {/* Live preview */}
       <div className="hidden md:block">
-        <p className="mb-3 text-xs font-bold uppercase tracking-widest text-muted-foreground">Live Preview</p>
+        <p className="mb-3 text-xs font-bold uppercase tracking-widest text-muted-foreground">{text('معاينة مباشرة', 'Live Preview')}</p>
         <div className="border border-border bg-card overflow-hidden sticky top-24">
           <div className="relative h-40 bg-muted overflow-hidden">
             {(imagePreview || form.image)
@@ -1272,18 +1291,18 @@ function MenuBulkSection({ draft, setDraft, navigate }: {
   if (step === 'upload') return (
     <div className="grid gap-5 max-w-2xl">
       {/* Step indicator */}
-      <StepBar current={1} />
+      <StepBar current={1} lang={lang} />
 
-      <Card title="Step 1 — Download the template" subtitle="Fill it in Excel or Google Sheets, then upload it below">
+      <Card title={text('الخطوة 1 — تنزيل النموذج', 'Step 1 — Download the template')} subtitle={text('عبّئه في Excel أو Google Sheets ثم ارفعه أدناه', 'Fill it in Excel or Google Sheets, then upload it below')}>
         <div className="flex flex-wrap items-center gap-4">
           <button
             onClick={downloadCsvTemplate}
             className="inline-flex items-center gap-2 bg-primary px-5 py-2.5 text-sm font-black text-primary-foreground hover:bg-primary/90 transition"
           >
-            <Upload size={14} className="rotate-180" /> Download CSV Template
+            <Upload size={14} className="rotate-180" /> {text('تنزيل نموذج CSV', 'Download CSV Template')}
           </button>
           <div className="text-sm text-muted-foreground">
-            <p className="font-bold text-foreground">9 columns:</p>
+            <p className="font-bold text-foreground">{text('9 أعمدة:', '9 columns:')}</p>
             <p className="mt-0.5 font-mono text-xs leading-5 text-muted-foreground/80">
               Category EN · Category AR · Name EN · Name AR · Desc EN · Desc AR · Price · Featured · Vegetarian
             </p>
@@ -1311,7 +1330,7 @@ function MenuBulkSection({ draft, setDraft, navigate }: {
         </div>
       </Card>
 
-      <Card title="Step 2 — Upload your filled CSV">
+      <Card title={text('الخطوة 2 — رفع الملف المعبأ', 'Step 2 — Upload your filled CSV')}>
         <input ref={fileRef} type="file" accept=".csv,text/csv" className="hidden" onChange={handleFileChange} />
 
         <div
@@ -1328,9 +1347,9 @@ function MenuBulkSection({ draft, setDraft, navigate }: {
           </div>
           <div className="text-center">
             <p className="font-black text-foreground">
-              {dragOver ? 'Drop the file here' : 'Drag & drop your CSV here'}
+              {dragOver ? text('أفلت الملف هنا', 'Drop the file here') : text('اسحب وأفلت ملف CSV هنا', 'Drag & drop your CSV here')}
             </p>
-            <p className="mt-1 text-sm text-muted-foreground">or click to browse files</p>
+            <p className="mt-1 text-sm text-muted-foreground">{text('أو انقر لاختيار ملف', 'or click to browse files')}</p>
           </div>
           <p className="text-xs text-muted-foreground/60">.csv files only · UTF-8 encoding</p>
         </div>
@@ -1347,40 +1366,40 @@ function MenuBulkSection({ draft, setDraft, navigate }: {
   /* ─── STEP 2: Preview ────────────────────────────── */
   if (step === 'preview') return (
     <div className="grid gap-5 max-w-4xl">
-      <StepBar current={2} />
+      <StepBar current={2} lang={lang} />
 
       {/* Summary bar */}
       <div className="flex flex-wrap items-center justify-between gap-4 border border-border bg-card px-5 py-4">
         <div className="flex items-center gap-6">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">File</p>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{text('الملف', 'File')}</p>
             <p className="mt-0.5 font-bold text-foreground text-sm">{fileName}</p>
           </div>
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Total rows</p>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{text('إجمالي الصفوف', 'Total rows')}</p>
             <p className="mt-0.5 font-bold text-foreground text-sm">{rows.length}</p>
           </div>
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-600">Valid</p>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-600">{text('صالح', 'Valid')}</p>
             <p className="mt-0.5 font-bold text-emerald-400 text-sm">{validRows.length}</p>
           </div>
           {errorRows.length > 0 && (
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-red-500">Errors</p>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-red-500">{text('أخطاء', 'Errors')}</p>
               <p className="mt-0.5 font-bold text-red-400 text-sm">{errorRows.length}</p>
             </div>
           )}
         </div>
         <div className="flex gap-3">
           <button onClick={reset} className="border border-border px-4 py-2 text-sm font-bold text-foreground hover:bg-foreground/5 transition">
-            ← Upload different file
+            ← {text('رفع ملف آخر', 'Upload different file')}
           </button>
           <button
             onClick={handleImport}
             disabled={validRows.length === 0}
             className="bg-emerald-700 px-6 py-2 text-sm font-black text-white hover:bg-emerald-600 transition disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            Import {validRows.length} item{validRows.length !== 1 ? 's' : ''} →
+            {text(`استيراد ${validRows.length} صنف`, `Import ${validRows.length} item${validRows.length !== 1 ? 's' : ''}`)} →
           </button>
         </div>
       </div>
@@ -1417,7 +1436,7 @@ function MenuBulkSection({ draft, setDraft, navigate }: {
                 <td className="px-3 py-2.5 text-center">{row.vegetarian ? <Leaf size={11} className="mx-auto text-emerald-400" fill="currentColor" /> : <span className="text-muted-foreground/30">—</span>}</td>
                 <td className="px-3 py-2.5">
                   {row.valid
-                    ? <span className="inline-flex items-center gap-1 text-emerald-400 font-bold"><CheckCircle size={11} /> Ready</span>
+                    ? <span className="inline-flex items-center gap-1 text-emerald-400 font-bold"><CheckCircle size={11} /> {text('جاهز', 'Ready')}</span>
                     : <span className="text-red-400">{row.error}</span>
                   }
                 </td>
@@ -1442,23 +1461,23 @@ function MenuBulkSection({ draft, setDraft, navigate }: {
   /* ─── STEP 3: Done ───────────────────────────────── */
   return (
     <div className="grid gap-5 max-w-2xl">
-      <StepBar current={3} />
+      <StepBar current={3} lang={lang} />
       <div className="border border-emerald-800/40 bg-emerald-950/20 px-6 py-10 text-center">
         <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center border-2 border-emerald-700 text-emerald-400">
           <CheckCircle2 size={28} />
         </div>
         <h2 className="text-xl font-black text-emerald-300">
-          {importedCount} item{importedCount !== 1 ? 's' : ''} imported successfully
+          {text(`تم استيراد ${importedCount} صنف بنجاح`, `${importedCount} item${importedCount !== 1 ? 's' : ''} imported successfully`)}
         </h2>
         <p className="mt-2 text-sm text-emerald-400/70">
-          Items have been added to your menu draft. Click <strong>Save</strong> in the top bar to publish.
+          {text('تمت إضافة الأصناف إلى مسودة القائمة. انقر على حفظ في الشريط العلوي للنشر.', 'Items have been added to your menu draft. Click Save in the top bar to publish.')}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <button onClick={() => navigate('menu-table')} className="bg-emerald-700 px-6 py-2.5 text-sm font-black text-white hover:bg-emerald-600 transition">
-            View All Items
+            {text('عرض جميع الأصناف', 'View All Items')}
           </button>
           <button onClick={reset} className="border border-border px-6 py-2.5 text-sm font-bold text-foreground hover:bg-foreground/5 transition">
-            Import Another File
+            {text('استيراد ملف آخر', 'Import Another File')}
           </button>
         </div>
       </div>
@@ -1466,8 +1485,10 @@ function MenuBulkSection({ draft, setDraft, navigate }: {
   );
 }
 
-function StepBar({ current }: { current: 1 | 2 | 3 }) {
-  const steps = ['Download & Fill Template', 'Preview', 'Done'];
+function StepBar({ current, lang }: { current: 1 | 2 | 3; lang: string }) {
+  const steps = lang === 'ar'
+    ? ['تنزيل وتعبئة النموذج', 'معاينة', 'تم']
+    : ['Download & Fill Template', 'Preview', 'Done'];
   return (
     <div className="flex items-center gap-0">
       {steps.map((label, i) => {
@@ -1611,7 +1632,7 @@ function SeoSection({ seo, setSeo, data, text }: {
         </div>
       </div>
 
-      <Card title="SEO Checklist">
+      <Card title={text('قائمة تدقيق السيو', 'SEO Checklist')}>
         <div className="grid gap-2.5">
           {checklist.map((c, i) => (
             <div key={i} className="flex items-center gap-3 text-sm">
@@ -1624,7 +1645,7 @@ function SeoSection({ seo, setSeo, data, text }: {
         </div>
       </Card>
 
-      <Card title="Basic SEO Info">
+      <Card title={text('معلومات السيو الأساسية', 'Basic SEO Info')}>
         <div className="grid gap-4">
           <div>
             <div className="mb-1.5 flex items-center justify-between">
@@ -1647,7 +1668,7 @@ function SeoSection({ seo, setSeo, data, text }: {
         </div>
       </Card>
 
-      <Card title="Tracking IDs">
+      <Card title={text('معرفات التتبع', 'Tracking IDs')}>
         <div className="grid gap-4 md:grid-cols-2">
           {([
             { key: 'gtmId',         label: 'Google Tag Manager', hint: 'GTM-XXXXXXX',       badge: 'Recommended' },
@@ -1668,7 +1689,7 @@ function SeoSection({ seo, setSeo, data, text }: {
         </div>
       </Card>
 
-      <Card title="Ready Scripts — Paste into Figma Make">
+      <Card title={text('الأكواد الجاهزة — الصقها في Figma Make', 'Ready Scripts — Paste into Figma Make')}>
         <div className="grid gap-5">
           {snippets.map(s => (
             <div key={s.id}>
@@ -1694,22 +1715,22 @@ function SeoSection({ seo, setSeo, data, text }: {
    SYSTEM
 ═══════════════════════════════════════════ */
 
-const THEME_OPTIONS: { value: SiteTheme; label: string; swatches: string[]; bg: string; fg: string; border: string }[] = [
+const THEME_OPTIONS: { value: SiteTheme; labelAr: string; label: string; swatches: string[]; bg: string; fg: string; border: string }[] = [
   {
     value: 'dark',
-    label: 'Dark',
+    label: 'Dark', labelAr: 'داكن',
     swatches: ['#0a0a0a', '#141414', '#1c1c1c', '#ffffff'],
     bg: '#0a0a0a', fg: '#ffffff', border: 'rgba(255,255,255,0.15)',
   },
   {
     value: 'light',
-    label: 'Light',
+    label: 'Light', labelAr: 'فاتح',
     swatches: ['#ffffff', '#f5f5f5', '#e5e5e5', '#0a0a0a'],
     bg: '#ffffff', fg: '#0a0a0a', border: 'rgba(0,0,0,0.12)',
   },
   {
     value: 'brand',
-    label: 'Brand',
+    label: 'Brand', labelAr: 'العلامة',
     swatches: ['#F5F2EB', '#6B6F5B', '#C8B89A', '#2B2B26'],
     bg: '#F5F2EB', fg: '#2B2B26', border: 'rgba(43,43,38,0.18)',
   },
@@ -1829,7 +1850,7 @@ function ConnectionResult({ status, onRetest }: { status: ConnectionStatus; onRe
   );
 }
 
-function SystemSection({ onReset }: { onReset: () => void }) {
+function SystemSection({ onReset, lang }: { onReset: () => void; lang: string }) {
   const [confirm, setConfirm] = useState(false);
   const [theme, setTheme] = useState<SiteTheme>(loadTheme);
   const [connStatus, setConnStatus] = useState<ConnectionStatus | null>(null);
@@ -1858,8 +1879,8 @@ function SystemSection({ onReset }: { onReset: () => void }) {
       {/* Theme Toggle */}
       <section className="border border-border bg-card p-5">
         <div className="mb-4">
-          <h2 className="font-black text-foreground">Website Theme</h2>
-          <p className="text-xs text-muted-foreground mt-0.5">Controls the color palette of the public-facing website</p>
+          <h2 className="font-black text-foreground">{at(lang, 'مظهر الموقع', 'Website Theme')}</h2>
+          <p className="text-xs text-muted-foreground mt-0.5">{at(lang, 'يتحكم في لوحة الألوان للموقع العام', 'Controls the color palette of the public-facing website')}</p>
         </div>
         <div className="grid grid-cols-3 gap-3">
           {THEME_OPTIONS.map(opt => {
@@ -1899,7 +1920,7 @@ function SystemSection({ onReset }: { onReset: () => void }) {
                   ))}
                 </div>
                 <span className={`text-xs font-black uppercase tracking-wider ${active ? 'text-foreground' : 'text-muted-foreground'}`}>
-                  {opt.label}
+                  {at(lang, opt.labelAr, opt.label)}
                 </span>
                 {active && (
                   <span className="absolute top-2 end-2 flex h-4 w-4 items-center justify-center bg-primary">
@@ -1912,7 +1933,7 @@ function SystemSection({ onReset }: { onReset: () => void }) {
         </div>
         {theme === 'brand' && (
           <div className="mt-4 border border-border bg-background p-3">
-            <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Brand Palette</p>
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{at(lang, 'لوحة الألوان', 'Brand Palette')}</p>
             <div className="flex flex-wrap gap-2">
               {[
                 { name: 'Olive', hex: '#6B6F5B' },
@@ -1937,8 +1958,8 @@ function SystemSection({ onReset }: { onReset: () => void }) {
         <div className="mb-4 flex items-center gap-2">
           <RefreshCw size={16} className="text-muted-foreground" />
           <div>
-            <h2 className="font-black text-foreground">Supabase Connection</h2>
-            <p className="text-xs text-muted-foreground mt-0.5">Test that data saves to the cloud correctly</p>
+            <h2 className="font-black text-foreground">{at(lang, 'اتصال Supabase', 'Supabase Connection')}</h2>
+            <p className="text-xs text-muted-foreground mt-0.5">{at(lang, 'تحقق من حفظ البيانات إلى السحابة', 'Test that data saves to the cloud correctly')}</p>
           </div>
         </div>
 
@@ -1947,13 +1968,13 @@ function SystemSection({ onReset }: { onReset: () => void }) {
           disabled={connTesting}
           className="inline-flex items-center gap-2 border border-border bg-background px-4 py-2.5 text-sm font-bold text-foreground hover:bg-foreground/5 transition disabled:opacity-50"
         >
-          {connTesting ? <><Loader2 size={14} className="animate-spin" /> Testing…</> : <><RefreshCw size={14} /> Test Connection</>}
+          {connTesting ? <><Loader2 size={14} className="animate-spin" /> {at(lang, 'جارٍ الاختبار…', 'Testing…')}</> : <><RefreshCw size={14} /> {at(lang, 'اختبار الاتصال', 'Test Connection')}</>}
         </button>
 
         {connStatus && <ConnectionResult status={connStatus} onRetest={runConnectionTest} />}
       </section>
 
-      <Card title="Admin Users" subtitle="Defined in Admin.tsx — change passwords before deploying">
+      <Card title={at(lang, 'مستخدمو الإدارة', 'Admin Users')} subtitle={at(lang, 'معرّف في Admin.tsx — غيّر كلمات المرور قبل النشر', 'Defined in Admin.tsx — change passwords before deploying')}>
         <div className="grid gap-2">
           {USERS.map(u => (
             <div key={u.username} className="flex items-center justify-between border border-border bg-background px-4 py-3">
@@ -1962,7 +1983,7 @@ function SystemSection({ onReset }: { onReset: () => void }) {
                 <p className="text-xs text-muted-foreground font-mono">{u.username}</p>
               </div>
               <span className="border border-border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                {u.role === 'superadmin' ? 'Full Access' : 'Menu Only'}
+                {u.role === 'superadmin' ? at(lang, 'وصول كامل', 'Full Access') : at(lang, 'القائمة فقط', 'Menu Only')}
               </span>
             </div>
           ))}
@@ -1972,20 +1993,20 @@ function SystemSection({ onReset }: { onReset: () => void }) {
         </p>
       </Card>
 
-      <Card title="Reset to Defaults" subtitle="Restores all content to the original demo data">
+      <Card title={at(lang, 'إعادة إلى الإعدادات الافتراضية', 'Reset to Defaults')} subtitle={at(lang, 'يستعيد جميع المحتوى إلى البيانات التجريبية الأصلية', 'Restores all content to the original demo data')}>
         {!confirm ? (
           <button onClick={() => setConfirm(true)}
             className="inline-flex items-center gap-2 border border-red-900/50 px-5 py-2.5 text-sm font-bold text-red-400 hover:bg-red-950/30 transition">
-            <RotateCcw size={15} /> Reset to Default Data
+            <RotateCcw size={15} /> {at(lang, 'إعادة إلى البيانات الافتراضية', 'Reset to Default Data')}
           </button>
         ) : (
           <div className="border border-red-900/50 bg-red-950/20 p-4">
-            <p className="mb-3 text-sm font-bold text-red-300">This will erase all edits and restore demo content. Are you sure?</p>
+            <p className="mb-3 text-sm font-bold text-red-300">{at(lang, 'سيتم مسح جميع التعديلات واستعادة المحتوى التجريبي. هل أنت متأكد؟', 'This will erase all edits and restore demo content. Are you sure?')}</p>
             <div className="flex gap-2">
               <button onClick={() => { onReset(); setConfirm(false); }}
-                className="bg-red-600 px-4 py-2 text-sm font-black text-white hover:bg-red-700 transition">Yes, Reset</button>
+                className="bg-red-600 px-4 py-2 text-sm font-black text-white hover:bg-red-700 transition">{at(lang, 'نعم، إعادة التعيين', 'Yes, Reset')}</button>
               <button onClick={() => setConfirm(false)}
-                className="border border-border px-4 py-2 text-sm font-bold text-foreground hover:bg-foreground/5 transition">Cancel</button>
+                className="border border-border px-4 py-2 text-sm font-bold text-foreground hover:bg-foreground/5 transition">{at(lang, 'إلغاء', 'Cancel')}</button>
             </div>
           </div>
         )}
