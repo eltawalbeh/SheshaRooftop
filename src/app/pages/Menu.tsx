@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import { Search, X } from 'lucide-react';
 import { MenuCard } from '../components/MenuCard';
 import { useRestaurant } from '../context/RestaurantContext';
@@ -6,9 +7,27 @@ import { SeoHead } from '../components/SeoHead';
 
 export function Menu() {
   const { data, text, lang } = useRestaurant();
-  const [active, setActive] = useState(data.menu[0]?.id ?? '');
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // Read the hash from the URL on first load (e.g. /menu#grills → 'grills')
+  const hashId = location.hash.replace('#', '');
+  const [active, setActive] = useState(hashId || data.menu[0]?.id ?? '');
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
+
+  // When the page loads with a hash in the URL, scroll to that section
+  useEffect(() => {
+    const id = location.hash.replace('#', '');
+    if (id) {
+      setActive(id);
+      // Small delay so the page has rendered before scrolling
+      const t = setTimeout(() => {
+        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 120);
+      return () => clearTimeout(t);
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const visibleCategories = useMemo(() => {
     const clean = query.trim().toLowerCase();
@@ -120,6 +139,7 @@ export function Menu() {
                       key={category.id}
                       onClick={() => {
                         setActive(category.id);
+                        navigate(`/menu#${category.id}`, { replace: true });
                         document.getElementById(category.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                       }}
                       className={`shrink-0 whitespace-nowrap px-4 py-3 text-sm font-bold border-b-2 transition ${
