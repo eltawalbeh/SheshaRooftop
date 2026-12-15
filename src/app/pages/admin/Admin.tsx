@@ -1200,7 +1200,7 @@ function rowsToBulk(csvRows: string[][]): BulkRow[] {
     });
 }
 
-function MenuBulkSection({ draft, setDraft, navigate }: {
+function MenuBulkSection({ draft, setDraft, text, lang, navigate }: {
   draft: RestaurantData; setDraft: (d: RestaurantData) => void;
   text: (ar: string, en: string) => string; lang: string;
   navigate: (s: Section) => void;
