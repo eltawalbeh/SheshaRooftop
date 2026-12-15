@@ -45,6 +45,13 @@ export function Menu() {
     el.scrollBy({ left: dir === 'end' ? amount : -amount, behavior: 'smooth' });
   }
 
+  // Listen for the search trigger dispatched by SiteHeader on mobile
+  useEffect(() => {
+    const handler = () => setSearchOpen(true);
+    window.addEventListener('menu-search-open', handler);
+    return () => window.removeEventListener('menu-search-open', handler);
+  }, []);
+
   // When the page loads with a hash in the URL, scroll to that section
   useEffect(() => {
     const id = location.hash.replace('#', '');
@@ -220,7 +227,7 @@ export function Menu() {
                   </button>
                   <button
                     onClick={() => setSearchOpen(true)}
-                    className="border-s border-border px-4 text-muted-foreground hover:text-foreground transition"
+                    className="hidden md:flex border-s border-border px-4 text-muted-foreground hover:text-foreground transition items-center"
                     aria-label={text('بحث في القائمة', 'Search menu')}
                   >
                     <Search size={17} />

@@ -1,5 +1,5 @@
-import { Link, NavLink } from 'react-router';
-import { Menu as MenuIcon, X } from 'lucide-react';
+import { Link, NavLink, useLocation } from 'react-router';
+import { Menu as MenuIcon, Search, X } from 'lucide-react';
 import { useState } from 'react';
 import { useRestaurant } from '../context/RestaurantContext';
 import { ThemeLogo } from './ThemeLogo';
@@ -14,6 +14,8 @@ const navItems = [
 export function SiteHeader() {
   const { text, lang, setLang } = useRestaurant();
   const [open, setOpen] = useState(false);
+  const location = useLocation();
+  const isMenuPage = location.pathname === '/menu';
 
   const nav = (
     <nav className="flex flex-col gap-2 md:flex-row md:items-center md:gap-1">
@@ -53,9 +55,20 @@ export function SiteHeader() {
           </button>
         </div>
 
-        <button className="md:hidden text-foreground" onClick={() => setOpen((v) => !v)} aria-label="Toggle menu">
-          {open ? <X /> : <MenuIcon />}
-        </button>
+        <div className="flex items-center gap-2 md:hidden">
+          {isMenuPage && (
+            <button
+              onClick={() => window.dispatchEvent(new CustomEvent('menu-search-open'))}
+              className="text-foreground p-1"
+              aria-label={text('بحث في القائمة', 'Search menu')}
+            >
+              <Search size={20} />
+            </button>
+          )}
+          <button onClick={() => setOpen((v) => !v)} className="text-foreground p-1" aria-label="Toggle menu">
+            {open ? <X size={24} /> : <MenuIcon size={24} />}
+          </button>
+        </div>
       </div>
       {open && (
         <div className="border-t border-border px-4 py-4 md:hidden bg-background">
