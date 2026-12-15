@@ -1086,10 +1086,6 @@ function MenuAddSection({ draft, setDraft, text, lang, navigate }: {
    MENU BULK IMPORT
 ═══════════════════════════════════════════ */
 
-const BULK_TEMPLATE = `Category EN | Category AR | Name EN | Name AR | Description EN | Description AR | Price | Featured | Vegetarian
-Breakfast | ترويقة | Arabic Breakfast | فطور عربي | Eggs, labneh and hummus | بيض ولبنة وحمص | 18 | yes | no
-Cold Mezze | مازة باردة | Hummus | حمص | Chickpeas with tahini and olive oil | حمص بالطحينة وزيت الزيتون | 5 | no | yes`;
-
 type BulkRow = {
   catEn: string; catAr: string;
   nameEn: string; nameAr: string;
@@ -1098,64 +1094,158 @@ type BulkRow = {
   valid: boolean; error: string;
 };
 
-function parseBulkText(raw: string): BulkRow[] {
-  const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
-  // Skip header line if present
-  const dataLines = lines[0]?.toLowerCase().startsWith('category') ? lines.slice(1) : lines;
-  return dataLines.map((line) => {
-    const cols = line.split('|').map(c => c.trim());
-    if (cols.length < 7) return { catEn: '', catAr: '', nameEn: '', nameAr: '', descEn: '', descAr: '', price: 0, featured: false, vegetarian: false, valid: false, error: 'Need at least 7 columns separated by |' };
-    const [catEn = '', catAr = '', nameEn = '', nameAr = '', descEn = '', descAr = '', priceStr = '0', featuredStr = '', vegStr = ''] = cols;
-    const price = parseFloat(priceStr.replace(',', '.'));
-    if (!nameEn.trim() || !nameAr.trim()) return { catEn, catAr, nameEn, nameAr, descEn, descAr, price: 0, featured: false, vegetarian: false, valid: false, error: 'Name EN and Name AR are required' };
-    if (!catEn.trim()) return { catEn, catAr, nameEn, nameAr, descEn, descAr, price: 0, featured: false, vegetarian: false, valid: false, error: 'Category EN is required' };
-    return {
-      catEn, catAr, nameEn, nameAr, descEn, descAr,
-      price: isNaN(price) ? 0 : price,
-      featured: featuredStr.toLowerCase() === 'yes' || featuredStr === '1',
-      vegetarian: vegStr.toLowerCase() === 'yes' || vegStr === '1',
-      valid: true, error: '',
-    };
-  });
+type BulkStep = 'upload' | 'preview' | 'done';
+
+const CSV_HEADERS = [
+  'Category EN', 'Category AR',
+  'Name EN', 'Name AR',
+  'Description EN', 'Description AR',
+  'Price (JOD)', 'Featured (yes/no)', 'Vegetarian (yes/no)',
+];
+
+const CSV_SAMPLE: string[][] = [
+  ['Breakfast', 'ترويقة', 'Arabic Breakfast', 'فطور عربي', 'Eggs, labneh and hummus', 'بيض ولبنة وحمص', '18', 'yes', 'no'],
+  ['Breakfast', 'ترويقة', 'Labneh with Walnuts', 'لبنة بالجوز', 'Creamy labneh with olive oil and walnuts', 'لبنة بزيت الزيتون والجوز', '5', 'no', 'yes'],
+  ['Cold Mezze', 'مازة باردة', 'Hummus', 'حمص', 'Chickpeas with tahini and olive oil', 'حمص بالطحينة وزيت الزيتون', '5', 'no', 'yes'],
+  ['Grills', 'مشاوي', 'Mixed Grill', 'مشاوي مشكلة', 'Kebab, shish tawook and grilled vegetables', 'كباب وشيش طاووق وخضار مشوية', '24', 'yes', 'no'],
+];
+
+function csvEscape(val: string) {
+  return `"${val.replace(/"/g, '""')}"`;
 }
 
-function MenuBulkSection({ draft, setDraft, text, lang, navigate }: {
+function downloadCsvTemplate() {
+  const rows = [CSV_HEADERS, ...CSV_SAMPLE];
+  const content = rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
+  const blob = new Blob(['﻿' + content], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'shesha-menu-import.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function parseCsvText(text: string): string[][] {
+  // Remove BOM
+  const src = text.startsWith('﻿') ? text.slice(1) : text;
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = '';
+  let inQ = false;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    const nx = src[i + 1];
+    if (inQ) {
+      if (ch === '"' && nx === '"') { cell += '"'; i++; }
+      else if (ch === '"') { inQ = false; }
+      else { cell += ch; }
+    } else {
+      if (ch === '"') { inQ = true; }
+      else if (ch === ',') { row.push(cell.trim()); cell = ''; }
+      else if (ch === '\n' || (ch === '\r' && nx === '\n')) {
+        if (ch === '\r') i++;
+        row.push(cell.trim()); cell = '';
+        if (row.some(c => c)) rows.push(row);
+        row = [];
+      } else { cell += ch; }
+    }
+  }
+  row.push(cell.trim());
+  if (row.some(c => c)) rows.push(row);
+  return rows;
+}
+
+function rowsToBulk(csvRows: string[][]): BulkRow[] {
+  // Skip header row (first row where col 0 contains "category" case-insensitive)
+  const dataRows = csvRows[0]?.[0]?.toLowerCase().includes('category') ? csvRows.slice(1) : csvRows;
+  return dataRows
+    .filter(r => r.some(c => c.trim()))
+    .map((cols) => {
+      const [catEn = '', catAr = '', nameEn = '', nameAr = '', descEn = '', descAr = '', priceStr = '0', featStr = '', vegStr = ''] = cols;
+      if (!catEn.trim()) return { catEn, catAr, nameEn, nameAr, descEn, descAr, price: 0, featured: false, vegetarian: false, valid: false, error: 'Category EN (column A) is required' };
+      if (!nameEn.trim()) return { catEn, catAr, nameEn, nameAr, descEn, descAr, price: 0, featured: false, vegetarian: false, valid: false, error: 'Name EN (column C) is required' };
+      if (!nameAr.trim()) return { catEn, catAr, nameEn, nameAr, descEn, descAr, price: 0, featured: false, vegetarian: false, valid: false, error: 'Name AR (column D) is required' };
+      const price = parseFloat(priceStr.replace(',', '.'));
+      return {
+        catEn: catEn.trim(), catAr: catAr.trim(),
+        nameEn: nameEn.trim(), nameAr: nameAr.trim(),
+        descEn: descEn.trim(), descAr: descAr.trim(),
+        price: isNaN(price) ? 0 : price,
+        featured: ['yes', '1', 'true'].includes(featStr.trim().toLowerCase()),
+        vegetarian: ['yes', '1', 'true'].includes(vegStr.trim().toLowerCase()),
+        valid: true, error: '',
+      };
+    });
+}
+
+function MenuBulkSection({ draft, setDraft, navigate }: {
   draft: RestaurantData; setDraft: (d: RestaurantData) => void;
   text: (ar: string, en: string) => string; lang: string;
   navigate: (s: Section) => void;
 }) {
-  const [raw, setRaw] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [step, setStep] = useState<BulkStep>('upload');
+  const [dragOver, setDragOver] = useState(false);
+  const [fileName, setFileName] = useState('');
   const [rows, setRows] = useState<BulkRow[]>([]);
-  const [parsed, setParsed] = useState(false);
-  const [imported, setImported] = useState(0);
+  const [importedCount, setImportedCount] = useState(0);
+  const [fileError, setFileError] = useState('');
 
-  function handleParse() {
-    const result = parseBulkText(raw);
-    setRows(result);
-    setParsed(true);
-    setImported(0);
+  const validRows  = rows.filter(r => r.valid);
+  const errorRows  = rows.filter(r => !r.valid);
+
+  function processFile(file: File) {
+    setFileError('');
+    if (!file.name.toLowerCase().endsWith('.csv') && !file.type.includes('csv') && !file.type.includes('text')) {
+      setFileError('Please upload a .csv file. Download the template above to get started.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const text = e.target?.result as string;
+      const csvRows = parseCsvText(text);
+      const parsed  = rowsToBulk(csvRows);
+      if (parsed.length === 0) { setFileError('The file appears empty. Make sure you filled in the template rows.'); return; }
+      setRows(parsed);
+      setFileName(file.name);
+      setStep('preview');
+    };
+    reader.onerror = () => setFileError('Could not read the file. Please try again.');
+    reader.readAsText(file, 'utf-8');
+  }
+
+  function handleDrop(e: React.DragEvent) {
+    e.preventDefault();
+    setDragOver(false);
+    const file = e.dataTransfer.files[0];
+    if (file) processFile(file);
+  }
+
+  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (file) processFile(file);
+    e.target.value = '';
   }
 
   function handleImport() {
-    const validRows = rows.filter(r => r.valid);
     if (validRows.length === 0) return;
-
-    const newMenu = [...draft.menu.map(c => ({ ...c, items: [...c.items] }))];
+    const newMenu = draft.menu.map(c => ({ ...c, items: [...c.items] }));
 
     for (const row of validRows) {
-      const nameEn = row.catEn.trim();
-      const nameAr = row.catAr.trim() || nameEn;
-
-      let catIdx = newMenu.findIndex(
-        c => c.title.en.toLowerCase() === nameEn.toLowerCase()
-      );
+      let catIdx = newMenu.findIndex(c => c.title.en.toLowerCase() === row.catEn.toLowerCase());
       if (catIdx === -1) {
-        newMenu.push({ id: `cat-${Date.now()}-${Math.random().toString(36).slice(2,6)}`, title: { en: nameEn, ar: nameAr }, items: [] });
+        newMenu.push({
+          id: `cat-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          title: { en: row.catEn, ar: row.catAr || row.catEn },
+          items: [],
+        });
         catIdx = newMenu.length - 1;
       }
-
       newMenu[catIdx].items.push({
-        id: `item-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,
+        id: `item-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         name: { en: row.nameEn, ar: row.nameAr },
         description: { en: row.descEn, ar: row.descAr },
         price: row.price,
@@ -1166,118 +1256,236 @@ function MenuBulkSection({ draft, setDraft, text, lang, navigate }: {
     }
 
     setDraft({ ...draft, menu: newMenu });
-    setImported(validRows.length);
-    setRaw('');
-    setRows([]);
-    setParsed(false);
+    setImportedCount(validRows.length);
+    setStep('done');
   }
 
-  const validCount = rows.filter(r => r.valid).length;
-  const errorCount = rows.filter(r => !r.valid).length;
+  function reset() {
+    setStep('upload');
+    setRows([]);
+    setFileName('');
+    setFileError('');
+    setImportedCount(0);
+  }
 
-  return (
-    <div className="grid gap-6 max-w-3xl">
-      <Card title="Bulk Menu Import" subtitle="Paste multiple items at once using the pipe-delimited format below">
-        <div className="grid gap-4">
-          <div className="border border-border bg-background p-3">
-            <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Format (one item per line)</p>
-            <pre className="text-[11px] font-mono text-foreground/70 leading-5 whitespace-pre-wrap break-all">
-              Category EN | Category AR | Name EN | Name AR | Description EN | Description AR | Price | Featured (yes/no) | Vegetarian (yes/no)
-            </pre>
+  /* ─── STEP 1: Upload ─────────────────────────────── */
+  if (step === 'upload') return (
+    <div className="grid gap-5 max-w-2xl">
+      {/* Step indicator */}
+      <StepBar current={1} />
+
+      <Card title="Step 1 — Download the template" subtitle="Fill it in Excel or Google Sheets, then upload it below">
+        <div className="flex flex-wrap items-center gap-4">
+          <button
+            onClick={downloadCsvTemplate}
+            className="inline-flex items-center gap-2 bg-primary px-5 py-2.5 text-sm font-black text-primary-foreground hover:bg-primary/90 transition"
+          >
+            <Upload size={14} className="rotate-180" /> Download CSV Template
+          </button>
+          <div className="text-sm text-muted-foreground">
+            <p className="font-bold text-foreground">9 columns:</p>
+            <p className="mt-0.5 font-mono text-xs leading-5 text-muted-foreground/80">
+              Category EN · Category AR · Name EN · Name AR · Desc EN · Desc AR · Price · Featured · Vegetarian
+            </p>
           </div>
-
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <FieldLabel>Paste your items here</FieldLabel>
-              <button
-                type="button"
-                onClick={() => { setRaw(BULK_TEMPLATE); setParsed(false); setRows([]); }}
-                className="text-xs font-bold text-muted-foreground hover:text-foreground transition"
-              >
-                Load example
-              </button>
-            </div>
-            <textarea
-              value={raw}
-              onChange={e => { setRaw(e.target.value); setParsed(false); setRows([]); setImported(0); }}
-              rows={10}
-              placeholder={`Breakfast | ترويقة | Labneh | لبنة | Creamy labneh with olive oil | لبنة بزيت الزيتون | 5 | no | yes\nGrills | مشاوي | Mixed Grill | مشاوي مشكلة | Kebab shish tawook and vegetables | كباب وشيش طاووق وخضار | 24 | yes | no`}
-              className="w-full border border-border bg-muted px-3 py-2.5 font-mono text-xs text-foreground outline-none focus:border-ring transition resize-y placeholder:text-muted-foreground/40"
-            />
-          </div>
-
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={handleParse}
-              disabled={!raw.trim()}
-              className="bg-primary px-5 py-2.5 text-sm font-black text-primary-foreground hover:bg-primary/90 transition disabled:opacity-40"
-            >
-              Preview ({raw.trim().split('\n').filter(l => l.trim() && !l.toLowerCase().startsWith('category')).length} lines)
-            </button>
-            {parsed && validCount > 0 && (
-              <button
-                type="button"
-                onClick={handleImport}
-                className="bg-emerald-700 px-5 py-2.5 text-sm font-black text-white hover:bg-emerald-600 transition"
-              >
-                Import {validCount} item{validCount !== 1 ? 's' : ''}
-              </button>
-            )}
-          </div>
-
-          {imported > 0 && (
-            <div className="flex items-center gap-3 border border-emerald-800 bg-emerald-950/30 px-4 py-3 text-sm font-bold text-emerald-400">
-              <CheckCircle size={15} />
-              {imported} item{imported !== 1 ? 's' : ''} imported successfully.{' '}
-              <button onClick={() => navigate('menu-table')} className="underline hover:no-underline">View all items →</button>
-            </div>
-          )}
+        </div>
+        <div className="mt-4 border border-border bg-background overflow-x-auto">
+          <table className="text-[11px] font-mono w-full">
+            <thead>
+              <tr className="border-b border-border">
+                {CSV_HEADERS.map(h => (
+                  <th key={h} className="px-3 py-2 text-start text-[10px] font-bold text-muted-foreground whitespace-nowrap">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {CSV_SAMPLE.map((row, i) => (
+                <tr key={i} className="border-b border-border/40 last:border-0 text-foreground/60">
+                  {row.map((cell, j) => (
+                    <td key={j} className="px-3 py-1.5 whitespace-nowrap" dir={j === 1 || j === 3 || j === 5 ? 'rtl' : 'ltr'}>{cell}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </Card>
 
-      {parsed && rows.length > 0 && (
-        <Card
-          title={`Preview — ${validCount} valid · ${errorCount} error${errorCount !== 1 ? 's' : ''}`}
-          subtitle="Review before importing"
+      <Card title="Step 2 — Upload your filled CSV">
+        <input ref={fileRef} type="file" accept=".csv,text/csv" className="hidden" onChange={handleFileChange} />
+
+        <div
+          onDragOver={e => { e.preventDefault(); setDragOver(true); }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={handleDrop}
+          onClick={() => fileRef.current?.click()}
+          className={`flex cursor-pointer flex-col items-center justify-center gap-4 border-2 border-dashed py-14 transition select-none ${
+            dragOver ? 'border-primary bg-primary/5' : 'border-border bg-muted hover:border-border/60 hover:bg-foreground/[0.02]'
+          }`}
         >
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="border-b border-border text-[10px] uppercase tracking-wider text-muted-foreground">
-                  <th className="px-3 py-2 text-start">#</th>
-                  <th className="px-3 py-2 text-start">Category</th>
-                  <th className="px-3 py-2 text-start">Name EN</th>
-                  <th className="px-3 py-2 text-start">Name AR</th>
-                  <th className="px-3 py-2 text-end">Price</th>
-                  <th className="px-3 py-2 text-center">★</th>
-                  <th className="px-3 py-2 text-center">🥗</th>
-                  <th className="px-3 py-2 text-start">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row, i) => (
-                  <tr key={i} className={`border-b border-border/50 last:border-0 ${!row.valid ? 'bg-red-950/20' : ''}`}>
-                    <td className="px-3 py-2 text-muted-foreground">{i + 1}</td>
-                    <td className="px-3 py-2 text-foreground/80">{row.catEn || '—'}</td>
-                    <td className="px-3 py-2 font-bold text-foreground">{row.nameEn || '—'}</td>
-                    <td className="px-3 py-2 text-foreground/80" dir="rtl">{row.nameAr || '—'}</td>
-                    <td className="px-3 py-2 text-end tabular-nums">{row.price > 0 ? `${row.price} JOD` : '—'}</td>
-                    <td className="px-3 py-2 text-center">{row.featured ? <Star size={11} className="mx-auto text-amber-400" fill="currentColor" /> : '—'}</td>
-                    <td className="px-3 py-2 text-center">{row.vegetarian ? <Leaf size={11} className="mx-auto text-emerald-400" fill="currentColor" /> : '—'}</td>
-                    <td className="px-3 py-2">
-                      {row.valid
-                        ? <span className="text-emerald-400 font-bold">✓ OK</span>
-                        : <span className="text-red-400">{row.error}</span>
-                      }
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className={`flex h-14 w-14 items-center justify-center border-2 transition ${dragOver ? 'border-primary text-primary' : 'border-border text-muted-foreground'}`}>
+            <Upload size={24} />
           </div>
-        </Card>
+          <div className="text-center">
+            <p className="font-black text-foreground">
+              {dragOver ? 'Drop the file here' : 'Drag & drop your CSV here'}
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">or click to browse files</p>
+          </div>
+          <p className="text-xs text-muted-foreground/60">.csv files only · UTF-8 encoding</p>
+        </div>
+
+        {fileError && (
+          <div className="mt-3 flex items-start gap-2 border border-red-900/50 bg-red-950/20 px-4 py-3 text-sm text-red-400">
+            <AlertCircle size={14} className="mt-0.5 shrink-0" /> {fileError}
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+
+  /* ─── STEP 2: Preview ────────────────────────────── */
+  if (step === 'preview') return (
+    <div className="grid gap-5 max-w-4xl">
+      <StepBar current={2} />
+
+      {/* Summary bar */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border border-border bg-card px-5 py-4">
+        <div className="flex items-center gap-6">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">File</p>
+            <p className="mt-0.5 font-bold text-foreground text-sm">{fileName}</p>
+          </div>
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Total rows</p>
+            <p className="mt-0.5 font-bold text-foreground text-sm">{rows.length}</p>
+          </div>
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-600">Valid</p>
+            <p className="mt-0.5 font-bold text-emerald-400 text-sm">{validRows.length}</p>
+          </div>
+          {errorRows.length > 0 && (
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-red-500">Errors</p>
+              <p className="mt-0.5 font-bold text-red-400 text-sm">{errorRows.length}</p>
+            </div>
+          )}
+        </div>
+        <div className="flex gap-3">
+          <button onClick={reset} className="border border-border px-4 py-2 text-sm font-bold text-foreground hover:bg-foreground/5 transition">
+            ← Upload different file
+          </button>
+          <button
+            onClick={handleImport}
+            disabled={validRows.length === 0}
+            className="bg-emerald-700 px-6 py-2 text-sm font-black text-white hover:bg-emerald-600 transition disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            Import {validRows.length} item{validRows.length !== 1 ? 's' : ''} →
+          </button>
+        </div>
+      </div>
+
+      {/* Preview table */}
+      <div className="border border-border bg-card overflow-x-auto">
+        <table className="w-full text-xs">
+          <thead>
+            <tr className="border-b border-border bg-foreground/[0.03] text-[10px] uppercase tracking-wider text-muted-foreground">
+              <th className="px-3 py-2.5 text-start w-8">#</th>
+              <th className="px-3 py-2.5 text-start">Category</th>
+              <th className="px-3 py-2.5 text-start">Name EN</th>
+              <th className="px-3 py-2.5 text-start">Name AR</th>
+              <th className="px-3 py-2.5 text-start">Description EN</th>
+              <th className="px-3 py-2.5 text-end">Price</th>
+              <th className="px-3 py-2.5 text-center w-8" title="Featured"><Star size={10} className="mx-auto" /></th>
+              <th className="px-3 py-2.5 text-center w-8" title="Vegetarian"><Leaf size={10} className="mx-auto" /></th>
+              <th className="px-3 py-2.5 text-start">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, i) => (
+              <tr key={i} className={`border-b border-border/40 last:border-0 transition ${!row.valid ? 'bg-red-950/20' : 'hover:bg-foreground/[0.015]'}`}>
+                <td className="px-3 py-2.5 text-muted-foreground/60 tabular-nums">{i + 1}</td>
+                <td className="px-3 py-2.5">
+                  <span className="text-foreground/70">{row.catEn || '—'}</span>
+                  {row.catAr && <span className="ms-1.5 text-muted-foreground/50" dir="rtl">· {row.catAr}</span>}
+                </td>
+                <td className="px-3 py-2.5 font-bold text-foreground max-w-[140px] truncate">{row.nameEn || '—'}</td>
+                <td className="px-3 py-2.5 text-foreground/80 max-w-[120px] truncate" dir="rtl">{row.nameAr || '—'}</td>
+                <td className="px-3 py-2.5 text-muted-foreground max-w-[200px] truncate">{row.descEn || <span className="italic text-muted-foreground/40">empty</span>}</td>
+                <td className="px-3 py-2.5 text-end tabular-nums font-bold text-foreground">{row.price > 0 ? `${row.price} JOD` : '—'}</td>
+                <td className="px-3 py-2.5 text-center">{row.featured ? <Star size={11} className="mx-auto text-amber-400" fill="currentColor" /> : <span className="text-muted-foreground/30">—</span>}</td>
+                <td className="px-3 py-2.5 text-center">{row.vegetarian ? <Leaf size={11} className="mx-auto text-emerald-400" fill="currentColor" /> : <span className="text-muted-foreground/30">—</span>}</td>
+                <td className="px-3 py-2.5">
+                  {row.valid
+                    ? <span className="inline-flex items-center gap-1 text-emerald-400 font-bold"><CheckCircle size={11} /> Ready</span>
+                    : <span className="text-red-400">{row.error}</span>
+                  }
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {errorRows.length > 0 && (
+        <div className="flex items-start gap-3 border border-amber-900/40 bg-amber-950/20 px-4 py-3 text-sm text-amber-300">
+          <AlertTriangle size={15} className="mt-0.5 shrink-0" />
+          <p>
+            <strong>{errorRows.length} row{errorRows.length !== 1 ? 's' : ''} with errors</strong> will be skipped.
+            Fix them in your CSV file and re-upload, or proceed to import the {validRows.length} valid items now.
+          </p>
+        </div>
       )}
+    </div>
+  );
+
+  /* ─── STEP 3: Done ───────────────────────────────── */
+  return (
+    <div className="grid gap-5 max-w-2xl">
+      <StepBar current={3} />
+      <div className="border border-emerald-800/40 bg-emerald-950/20 px-6 py-10 text-center">
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center border-2 border-emerald-700 text-emerald-400">
+          <CheckCircle2 size={28} />
+        </div>
+        <h2 className="text-xl font-black text-emerald-300">
+          {importedCount} item{importedCount !== 1 ? 's' : ''} imported successfully
+        </h2>
+        <p className="mt-2 text-sm text-emerald-400/70">
+          Items have been added to your menu draft. Click <strong>Save</strong> in the top bar to publish.
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <button onClick={() => navigate('menu-table')} className="bg-emerald-700 px-6 py-2.5 text-sm font-black text-white hover:bg-emerald-600 transition">
+            View All Items
+          </button>
+          <button onClick={reset} className="border border-border px-6 py-2.5 text-sm font-bold text-foreground hover:bg-foreground/5 transition">
+            Import Another File
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StepBar({ current }: { current: 1 | 2 | 3 }) {
+  const steps = ['Download & Fill Template', 'Preview', 'Done'];
+  return (
+    <div className="flex items-center gap-0">
+      {steps.map((label, i) => {
+        const num = i + 1;
+        const done = num < current;
+        const active = num === current;
+        return (
+          <div key={i} className="flex items-center">
+            <div className={`flex items-center gap-2 px-3 py-2 text-xs font-bold transition ${active ? 'text-foreground' : done ? 'text-emerald-400' : 'text-muted-foreground/50'}`}>
+              <span className={`flex h-5 w-5 shrink-0 items-center justify-center border text-[10px] font-black ${active ? 'border-foreground bg-foreground text-background' : done ? 'border-emerald-700 bg-emerald-950/50 text-emerald-400' : 'border-border'}`}>
+                {done ? '✓' : num}
+              </span>
+              {label}
+            </div>
+            {i < steps.length - 1 && <span className="text-border/60 text-xs">›</span>}
+          </div>
+        );
+      })}
     </div>
   );
 }
