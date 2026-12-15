@@ -33,7 +33,7 @@ type AuthUser = { username: string; role: Role; displayName: string };
 type Section =
   | 'overview'
   | 'brand' | 'contact'
-  | 'menu-table' | 'menu-add'
+  | 'menu-table' | 'menu-add' | 'menu-bulk'
   | 'seo'
   | 'system';
 type SaveState = 'idle' | 'saving' | 'saved';
@@ -172,8 +172,9 @@ const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Menu',
     items: [
-      { id: 'menu-table', label: 'All Items', icon: <UtensilsCrossed size={15} /> },
-      { id: 'menu-add',   label: 'Add Item',  icon: <PlusCircle size={15} /> },
+      { id: 'menu-table', label: 'All Items',    icon: <UtensilsCrossed size={15} /> },
+      { id: 'menu-add',   label: 'Add Item',     icon: <PlusCircle size={15} /> },
+      { id: 'menu-bulk',  label: 'Bulk Import',  icon: <Plus size={15} /> },
     ],
   },
   {
@@ -212,8 +213,8 @@ function Dashboard({ user, onLogout }: { user: AuthUser; onLogout: () => void })
   const isSuperAdmin = user.role === 'superadmin';
   const visibleGroups = NAV_GROUPS.filter(g => !g.superAdminOnly || isSuperAdmin);
   const allowedSections: Section[] = isSuperAdmin
-    ? ['overview', 'brand', 'contact', 'menu-table', 'menu-add', 'seo', 'system']
-    : ['overview', 'menu-table', 'menu-add'];
+    ? ['overview', 'brand', 'contact', 'menu-table', 'menu-add', 'menu-bulk', 'seo', 'system']
+    : ['overview', 'menu-table', 'menu-add', 'menu-bulk'];
 
   const currentLabel = NAV_GROUPS.flatMap(g => g.items).find(i => i.id === section)?.label ?? 'Overview';
   const totalItems = draft.menu.reduce((s, c) => s + c.items.length, 0);
@@ -374,7 +375,8 @@ function Dashboard({ user, onLogout }: { user: AuthUser; onLogout: () => void })
           {section === 'brand'      && <BrandSection draft={draft} setDraft={setDraft} text={text} />}
           {section === 'contact'    && <ContactSection draft={draft} setDraft={setDraft} text={text} />}
           {section === 'menu-table' && <MenuTableSection draft={draft} setDraft={setDraft} text={text} lang={lang} />}
-          {section === 'menu-add'   && <MenuAddSection draft={draft} setDraft={setDraft} text={text} lang={lang} />}
+          {section === 'menu-add'   && <MenuAddSection draft={draft} setDraft={setDraft} text={text} lang={lang} navigate={navigate} />}
+          {section === 'menu-bulk'  && <MenuBulkSection draft={draft} setDraft={setDraft} text={text} lang={lang} navigate={navigate} />}
           {section === 'seo'        && <SeoSection seo={seo} setSeo={setSeo} data={draft} text={text} />}
           {section === 'system'     && (
             <SystemSection onReset={async () => {
@@ -447,9 +449,9 @@ function OverviewSection({ draft, totalItems, seo, navigate }: {
 
   const quick = [
     { label: 'Add Menu Item',  icon: <PlusCircle size={15} />,     action: () => navigate('menu-add') },
+    { label: 'Bulk Import',    icon: <Plus size={15} />,           action: () => navigate('menu-bulk') },
     { label: 'Edit Menu',      icon: <UtensilsCrossed size={15} />, action: () => navigate('menu-table') },
     { label: 'Brand & Hero',   icon: <Building2 size={15} />,      action: () => navigate('brand') },
-    { label: 'Contact Info',   icon: <Phone size={15} />,          action: () => navigate('contact') },
     { label: 'SEO & Tracking', icon: <Search size={15} />,         action: () => navigate('seo') },
     { label: 'View Website',   icon: <ExternalLink size={15} />,   action: () => window.open('/', '_blank') },
   ];
@@ -863,9 +865,10 @@ function EditItemModal({ item, catIdx, itemIdx, categories, text, lang, onSave, 
    MENU ADD
 ═══════════════════════════════════════════ */
 
-function MenuAddSection({ draft, setDraft, text, lang }: {
+function MenuAddSection({ draft, setDraft, text, lang, navigate }: {
   draft: RestaurantData; setDraft: (d: RestaurantData) => void;
   text: (ar: string, en: string) => string; lang: string;
+  navigate: (s: Section) => void;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [imageMode, setImageMode] = useState<'url' | 'upload'>('url');
@@ -980,6 +983,26 @@ function MenuAddSection({ draft, setDraft, text, lang }: {
           </div>
         </Card>
 
+        {/* SEO Preview — shows how this item appears in Google / AI search results */}
+        {(form.name.en || form.name.ar) && (
+          <Card title="SEO Preview" subtitle="How this item looks in Google & AI search results">
+            <div className="border border-border bg-background p-4 rounded-sm font-sans text-sm max-w-lg">
+              <p className="text-xs text-muted-foreground mb-1">google.com › shesha-rooftop › menu</p>
+              <p className="text-[15px] font-bold text-blue-400 truncate">
+                {form.name.en || form.name.ar} — {text('شيشة روف توب', 'Shesha Rooftop')}
+              </p>
+              <p className="mt-0.5 text-foreground/70 line-clamp-2 text-xs leading-5">
+                {form.description.en || form.description.ar || text('لا يوجد وصف بعد — أضف وصفاً بالإنجليزي', 'No description yet — add an English description')}
+                {form.price > 0 && ` · ${form.price} JOD`}
+                {form.vegetarian && ' · Vegetarian'}
+              </p>
+            </div>
+            <p className="mt-2 text-[11px] text-muted-foreground/60">
+              This item will be included in the /menu page's structured data (JSON-LD) that AI search engines parse.
+            </p>
+          </Card>
+        )}
+
         <Card title="Item Image">
           <div className="grid gap-3">
             <div className="flex border border-border">
@@ -1060,6 +1083,206 @@ function MenuAddSection({ draft, setDraft, text, lang }: {
 }
 
 /* ═══════════════════════════════════════════
+   MENU BULK IMPORT
+═══════════════════════════════════════════ */
+
+const BULK_TEMPLATE = `Category EN | Category AR | Name EN | Name AR | Description EN | Description AR | Price | Featured | Vegetarian
+Breakfast | ترويقة | Arabic Breakfast | فطور عربي | Eggs, labneh and hummus | بيض ولبنة وحمص | 18 | yes | no
+Cold Mezze | مازة باردة | Hummus | حمص | Chickpeas with tahini and olive oil | حمص بالطحينة وزيت الزيتون | 5 | no | yes`;
+
+type BulkRow = {
+  catEn: string; catAr: string;
+  nameEn: string; nameAr: string;
+  descEn: string; descAr: string;
+  price: number; featured: boolean; vegetarian: boolean;
+  valid: boolean; error: string;
+};
+
+function parseBulkText(raw: string): BulkRow[] {
+  const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+  // Skip header line if present
+  const dataLines = lines[0]?.toLowerCase().startsWith('category') ? lines.slice(1) : lines;
+  return dataLines.map((line) => {
+    const cols = line.split('|').map(c => c.trim());
+    if (cols.length < 7) return { catEn: '', catAr: '', nameEn: '', nameAr: '', descEn: '', descAr: '', price: 0, featured: false, vegetarian: false, valid: false, error: 'Need at least 7 columns separated by |' };
+    const [catEn = '', catAr = '', nameEn = '', nameAr = '', descEn = '', descAr = '', priceStr = '0', featuredStr = '', vegStr = ''] = cols;
+    const price = parseFloat(priceStr.replace(',', '.'));
+    if (!nameEn.trim() || !nameAr.trim()) return { catEn, catAr, nameEn, nameAr, descEn, descAr, price: 0, featured: false, vegetarian: false, valid: false, error: 'Name EN and Name AR are required' };
+    if (!catEn.trim()) return { catEn, catAr, nameEn, nameAr, descEn, descAr, price: 0, featured: false, vegetarian: false, valid: false, error: 'Category EN is required' };
+    return {
+      catEn, catAr, nameEn, nameAr, descEn, descAr,
+      price: isNaN(price) ? 0 : price,
+      featured: featuredStr.toLowerCase() === 'yes' || featuredStr === '1',
+      vegetarian: vegStr.toLowerCase() === 'yes' || vegStr === '1',
+      valid: true, error: '',
+    };
+  });
+}
+
+function MenuBulkSection({ draft, setDraft, text, lang, navigate }: {
+  draft: RestaurantData; setDraft: (d: RestaurantData) => void;
+  text: (ar: string, en: string) => string; lang: string;
+  navigate: (s: Section) => void;
+}) {
+  const [raw, setRaw] = useState('');
+  const [rows, setRows] = useState<BulkRow[]>([]);
+  const [parsed, setParsed] = useState(false);
+  const [imported, setImported] = useState(0);
+
+  function handleParse() {
+    const result = parseBulkText(raw);
+    setRows(result);
+    setParsed(true);
+    setImported(0);
+  }
+
+  function handleImport() {
+    const validRows = rows.filter(r => r.valid);
+    if (validRows.length === 0) return;
+
+    const newMenu = [...draft.menu.map(c => ({ ...c, items: [...c.items] }))];
+
+    for (const row of validRows) {
+      const nameEn = row.catEn.trim();
+      const nameAr = row.catAr.trim() || nameEn;
+
+      let catIdx = newMenu.findIndex(
+        c => c.title.en.toLowerCase() === nameEn.toLowerCase()
+      );
+      if (catIdx === -1) {
+        newMenu.push({ id: `cat-${Date.now()}-${Math.random().toString(36).slice(2,6)}`, title: { en: nameEn, ar: nameAr }, items: [] });
+        catIdx = newMenu.length - 1;
+      }
+
+      newMenu[catIdx].items.push({
+        id: `item-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,
+        name: { en: row.nameEn, ar: row.nameAr },
+        description: { en: row.descEn, ar: row.descAr },
+        price: row.price,
+        image: '',
+        featured: row.featured,
+        vegetarian: row.vegetarian,
+      });
+    }
+
+    setDraft({ ...draft, menu: newMenu });
+    setImported(validRows.length);
+    setRaw('');
+    setRows([]);
+    setParsed(false);
+  }
+
+  const validCount = rows.filter(r => r.valid).length;
+  const errorCount = rows.filter(r => !r.valid).length;
+
+  return (
+    <div className="grid gap-6 max-w-3xl">
+      <Card title="Bulk Menu Import" subtitle="Paste multiple items at once using the pipe-delimited format below">
+        <div className="grid gap-4">
+          <div className="border border-border bg-background p-3">
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Format (one item per line)</p>
+            <pre className="text-[11px] font-mono text-foreground/70 leading-5 whitespace-pre-wrap break-all">
+              Category EN | Category AR | Name EN | Name AR | Description EN | Description AR | Price | Featured (yes/no) | Vegetarian (yes/no)
+            </pre>
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <FieldLabel>Paste your items here</FieldLabel>
+              <button
+                type="button"
+                onClick={() => { setRaw(BULK_TEMPLATE); setParsed(false); setRows([]); }}
+                className="text-xs font-bold text-muted-foreground hover:text-foreground transition"
+              >
+                Load example
+              </button>
+            </div>
+            <textarea
+              value={raw}
+              onChange={e => { setRaw(e.target.value); setParsed(false); setRows([]); setImported(0); }}
+              rows={10}
+              placeholder={`Breakfast | ترويقة | Labneh | لبنة | Creamy labneh with olive oil | لبنة بزيت الزيتون | 5 | no | yes\nGrills | مشاوي | Mixed Grill | مشاوي مشكلة | Kebab shish tawook and vegetables | كباب وشيش طاووق وخضار | 24 | yes | no`}
+              className="w-full border border-border bg-muted px-3 py-2.5 font-mono text-xs text-foreground outline-none focus:border-ring transition resize-y placeholder:text-muted-foreground/40"
+            />
+          </div>
+
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={handleParse}
+              disabled={!raw.trim()}
+              className="bg-primary px-5 py-2.5 text-sm font-black text-primary-foreground hover:bg-primary/90 transition disabled:opacity-40"
+            >
+              Preview ({raw.trim().split('\n').filter(l => l.trim() && !l.toLowerCase().startsWith('category')).length} lines)
+            </button>
+            {parsed && validCount > 0 && (
+              <button
+                type="button"
+                onClick={handleImport}
+                className="bg-emerald-700 px-5 py-2.5 text-sm font-black text-white hover:bg-emerald-600 transition"
+              >
+                Import {validCount} item{validCount !== 1 ? 's' : ''}
+              </button>
+            )}
+          </div>
+
+          {imported > 0 && (
+            <div className="flex items-center gap-3 border border-emerald-800 bg-emerald-950/30 px-4 py-3 text-sm font-bold text-emerald-400">
+              <CheckCircle size={15} />
+              {imported} item{imported !== 1 ? 's' : ''} imported successfully.{' '}
+              <button onClick={() => navigate('menu-table')} className="underline hover:no-underline">View all items →</button>
+            </div>
+          )}
+        </div>
+      </Card>
+
+      {parsed && rows.length > 0 && (
+        <Card
+          title={`Preview — ${validCount} valid · ${errorCount} error${errorCount !== 1 ? 's' : ''}`}
+          subtitle="Review before importing"
+        >
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="border-b border-border text-[10px] uppercase tracking-wider text-muted-foreground">
+                  <th className="px-3 py-2 text-start">#</th>
+                  <th className="px-3 py-2 text-start">Category</th>
+                  <th className="px-3 py-2 text-start">Name EN</th>
+                  <th className="px-3 py-2 text-start">Name AR</th>
+                  <th className="px-3 py-2 text-end">Price</th>
+                  <th className="px-3 py-2 text-center">★</th>
+                  <th className="px-3 py-2 text-center">🥗</th>
+                  <th className="px-3 py-2 text-start">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row, i) => (
+                  <tr key={i} className={`border-b border-border/50 last:border-0 ${!row.valid ? 'bg-red-950/20' : ''}`}>
+                    <td className="px-3 py-2 text-muted-foreground">{i + 1}</td>
+                    <td className="px-3 py-2 text-foreground/80">{row.catEn || '—'}</td>
+                    <td className="px-3 py-2 font-bold text-foreground">{row.nameEn || '—'}</td>
+                    <td className="px-3 py-2 text-foreground/80" dir="rtl">{row.nameAr || '—'}</td>
+                    <td className="px-3 py-2 text-end tabular-nums">{row.price > 0 ? `${row.price} JOD` : '—'}</td>
+                    <td className="px-3 py-2 text-center">{row.featured ? <Star size={11} className="mx-auto text-amber-400" fill="currentColor" /> : '—'}</td>
+                    <td className="px-3 py-2 text-center">{row.vegetarian ? <Leaf size={11} className="mx-auto text-emerald-400" fill="currentColor" /> : '—'}</td>
+                    <td className="px-3 py-2">
+                      {row.valid
+                        ? <span className="text-emerald-400 font-bold">✓ OK</span>
+                        : <span className="text-red-400">{row.error}</span>
+                      }
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════
    SEO
 ═══════════════════════════════════════════ */
 
@@ -1068,6 +1291,20 @@ function SeoSection({ seo, setSeo, data, text }: {
   data: RestaurantData; text: (ar: string, en: string) => string;
 }) {
   const [copied, setCopied] = useState<string | null>(null);
+
+  // Live-inject title + description into <head> so the admin can see the effect immediately
+  useEffect(() => {
+    if (seo.seoTitle) document.title = seo.seoTitle;
+    let metaDesc = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    if (seo.seoDescription) {
+      if (!metaDesc) {
+        metaDesc = document.createElement('meta');
+        metaDesc.name = 'description';
+        document.head.appendChild(metaDesc);
+      }
+      metaDesc.content = seo.seoDescription;
+    }
+  }, [seo.seoTitle, seo.seoDescription]);
 
   function copy(key: string, value: string) {
     const el = document.createElement('textarea');
@@ -1123,24 +1360,47 @@ function SeoSection({ seo, setSeo, data, text }: {
     { id: 'body-start', label: 'Start of <body>', sub: 'GTM noscript',         value: startBody },
   ];
 
+  const allItems = data.menu.flatMap(c => c.items);
+  const itemsWithImages = allItems.filter(i => i.image).length;
+  const hasEnglishDesc  = allItems.filter(i => i.description.en.trim()).length;
+  const hasArabicDesc   = allItems.filter(i => i.description.ar.trim()).length;
+
   const checklist = [
-    { done: Boolean(seo.seoTitle),           label: 'SEO Title set' },
-    { done: Boolean(seo.seoDescription),     label: 'Meta Description set' },
-    { done: Boolean(seo.gtmId || seo.ga4Id), label: 'Google Analytics / GTM connected' },
-    { done: Boolean(seo.metaPixelId),        label: 'Meta Pixel connected' },
-    { done: true,                            label: 'JSON-LD Structured Data (auto)' },
-    { done: Boolean(data.address.en),        label: 'Address set' },
-    { done: Boolean(data.phone),             label: 'Phone set' },
+    { done: Boolean(seo.seoTitle),                                label: 'SEO Title set (60 chars max)' },
+    { done: Boolean(seo.seoDescription),                          label: 'Meta Description set (155 chars max)' },
+    { done: Boolean(seo.gtmId || seo.ga4Id),                     label: 'Google Analytics / GTM connected' },
+    { done: Boolean(seo.metaPixelId),                            label: 'Meta Pixel connected' },
+    { done: true,                                                 label: 'JSON-LD Restaurant schema (auto-generated)' },
+    { done: true,                                                 label: 'JSON-LD Menu + ItemList schema (auto)' },
+    { done: true,                                                 label: 'hreflang AR + EN alternate links (auto)' },
+    { done: true,                                                 label: 'Open Graph & Twitter Card tags (auto)' },
+    { done: Boolean(data.address.en),                            label: 'Address set (Local SEO)' },
+    { done: Boolean(data.phone),                                  label: 'Phone number set' },
+    { done: Boolean(data.email),                                  label: 'Email address set' },
+    { done: Boolean(data.instagram),                              label: 'Instagram / social link set' },
+    { done: allItems.length > 0,                                  label: `Menu items: ${allItems.length} item${allItems.length !== 1 ? 's' : ''} across ${data.menu.length} categories` },
+    { done: itemsWithImages === allItems.length && allItems.length > 0, label: `Item images: ${itemsWithImages}/${allItems.length} have images` },
+    { done: hasEnglishDesc === allItems.length && allItems.length > 0,  label: `English descriptions: ${hasEnglishDesc}/${allItems.length} items (GEO — AI reads EN)` },
+    { done: hasArabicDesc  === allItems.length && allItems.length > 0,  label: `Arabic descriptions: ${hasArabicDesc}/${allItems.length} items (local audience)` },
   ];
 
   return (
     <div className="grid gap-6 max-w-3xl">
-      <div className="flex gap-3 border border-border bg-card p-4">
-        <Info size={15} className="shrink-0 text-muted-foreground mt-0.5" />
-        <p className="text-sm text-muted-foreground leading-6">
-          After entering your IDs, copy each snippet and paste into{' '}
-          <strong className="text-foreground">Figma Make → Settings → General → Custom Code</strong>.
-        </p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="flex gap-3 border border-border bg-card p-4">
+          <Info size={15} className="shrink-0 text-muted-foreground mt-0.5" />
+          <p className="text-sm text-muted-foreground leading-6">
+            After entering IDs, copy each snippet into{' '}
+            <strong className="text-foreground">Figma Make → Settings → Custom Code</strong>.
+          </p>
+        </div>
+        <div className="border border-border bg-card p-4">
+          <p className="text-xs font-black uppercase tracking-widest text-muted-foreground mb-2">GEO — AI Search Optimization</p>
+          <p className="text-sm text-muted-foreground leading-6">
+            For ChatGPT, Perplexity &amp; Gemini: your menu items, address, hours and descriptions are automatically embedded as structured data that AI models read.{' '}
+            <strong className="text-foreground">Fill all English descriptions to maximize GEO coverage.</strong>
+          </p>
+        </div>
       </div>
 
       <Card title="SEO Checklist">

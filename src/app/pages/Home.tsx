@@ -2,19 +2,87 @@ import { Link } from 'react-router';
 import { CalendarDays, Clock, MapPin, MessageCircle } from 'lucide-react';
 import { useRestaurant } from '../context/RestaurantContext';
 import { MenuCard } from '../components/MenuCard';
+import { SeoHead } from '../components/SeoHead';
 
 export function Home() {
-  const { data, text } = useRestaurant();
+  const { data, text, lang } = useRestaurant();
   const featured = data.menu.flatMap((category) => category.items).filter((item) => item.featured);
+
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+
+  const restaurantSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'Restaurant',
+    name: data.brand.en,
+    alternateName: data.brand.ar,
+    description: data.heroSubtitle.en,
+    url: origin,
+    telephone: data.phone,
+    email: data.email,
+    image: data.heroImage,
+    priceRange: '$$',
+    servesCuisine: ['Lebanese', 'Levantine', 'Middle Eastern', 'Shisha'],
+    hasMenu: `${origin}/menu`,
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: data.address.en,
+      addressLocality: 'Irbid',
+      addressRegion: 'Irbid Governorate',
+      addressCountry: 'JO',
+    },
+    geo: {
+      '@type': 'GeoCoordinates',
+      addressCountry: 'JO',
+    },
+    openingHoursSpecification: [
+      {
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+        opens: '09:00',
+        closes: '01:00',
+      },
+    ],
+    sameAs: data.instagram ? [data.instagram] : [],
+    contactPoint: {
+      '@type': 'ContactPoint',
+      telephone: data.phone,
+      contactType: 'reservations',
+      availableLanguage: ['Arabic', 'English'],
+    },
+  };
+
+  const webSiteSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: data.brand.en,
+    alternateName: data.brand.ar,
+    url: origin,
+    inLanguage: ['ar', 'en'],
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: `${origin}/menu`,
+      'query-input': 'required name=search_term_string',
+    },
+  };
 
   return (
     <>
+      <SeoHead
+        title={`${text(data.brand.ar, data.brand.en)} | ${text(data.tagline.ar, data.tagline.en)}`}
+        description={text(data.heroSubtitle.ar, data.heroSubtitle.en)}
+        image={data.heroImage}
+        canonical="/"
+        lang={lang}
+        jsonLd={[restaurantSchema, webSiteSchema]}
+      />
+
       {/* Hero — always dark (image overlay), intentionally kept dark regardless of theme */}
       <section className="relative min-h-[calc(100vh-76px)] overflow-hidden bg-black">
         <img
           src={data.heroImage}
-          alt={text(data.brand.ar, data.brand.en)}
+          alt={text(`${data.brand.ar} — ${data.tagline.ar}`, `${data.brand.en} — ${data.tagline.en}`)}
           className="absolute inset-0 h-full w-full object-cover opacity-60"
+          fetchpriority="high"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/80" />
         <div className="relative mx-auto flex min-h-[calc(100vh-76px)] max-w-7xl items-end px-4 pb-20 pt-24 md:px-8">
@@ -41,6 +109,7 @@ export function Home() {
               <a
                 href={`https://wa.me/${data.whatsapp}`}
                 className="inline-flex items-center gap-2 border border-white/30 px-6 py-3 font-bold text-white hover:bg-white/10 transition"
+                rel="noopener noreferrer"
               >
                 <MessageCircle size={18} /> {text('احجز واتساب', 'Book WhatsApp')}
               </a>
@@ -101,12 +170,16 @@ export function Home() {
               {text('اقرأ قصتنا', 'Read our story')}
             </Link>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3" aria-hidden="true">
             {data.gallery.map((image, index) => (
               <img
                 key={image}
                 src={image}
-                alt=""
+                alt={text(
+                  `${data.brand.ar} — مطبخ ومأكولات`,
+                  `${data.brand.en} — kitchen and food`
+                )}
+                loading="lazy"
                 className={`h-40 w-full object-cover md:h-56 ${index === 1 ? 'mt-6 md:mt-8' : ''}`}
               />
             ))}

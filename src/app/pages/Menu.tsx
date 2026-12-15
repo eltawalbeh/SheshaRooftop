@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { MenuCard } from '../components/MenuCard';
 import { useRestaurant } from '../context/RestaurantContext';
+import { SeoHead } from '../components/SeoHead';
 
 export function Menu() {
   const { data, text, lang } = useRestaurant();
@@ -29,102 +30,148 @@ export function Menu() {
     setQuery('');
   }
 
-  return (
-    <div className="mx-auto max-w-7xl px-4 py-10 md:px-8">
-      <div className="mb-8 text-center">
-        <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">
-          {text('يرجى إعلامنا بأي نوع من الحساسية', 'Please inform us about any allergies')}
-        </p>
-        <h1
-          className="mt-3 text-3xl font-black text-foreground md:text-5xl"
-          style={{ fontFamily: "'Scheherazade New', serif", fontWeight: 700 }}
-        >
-          {text('القائمة', 'Menu')}
-        </h1>
-        <p className="mt-3 text-muted-foreground">
-          {text(
-            'الأسعار تشمل خدمة المطعم ولا تشمل أي رسوم توصيل خارجية.',
-            'Prices include restaurant service and exclude external delivery fees.',
-          )}
-        </p>
-      </div>
+  const menuSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'Menu',
+    name: text('قائمة الطعام والمشروبات', 'Food & Drinks Menu'),
+    description: text(
+      'قائمة مطعم شيشة روف توب الكاملة — مازة، مشاوي، حلويات وشيشة',
+      'Full Shesha Rooftop menu — mezze, grills, desserts and shisha'
+    ),
+    inLanguage: ['ar', 'en'],
+    hasMenuSection: data.menu.map((cat) => ({
+      '@type': 'MenuSection',
+      name: cat.title.en,
+      alternateName: cat.title.ar,
+      ...(cat.note ? { description: cat.note.en } : {}),
+      hasMenuItem: cat.items.map((item) => ({
+        '@type': 'MenuItem',
+        name: item.name.en,
+        alternateName: item.name.ar,
+        description: item.description.en,
+        image: item.image || undefined,
+        suitableForDiet: item.vegetarian
+          ? 'https://schema.org/VegetarianDiet'
+          : undefined,
+        offers: {
+          '@type': 'Offer',
+          price: item.price,
+          priceCurrency: 'JOD',
+          availability: 'https://schema.org/InStock',
+        },
+      })),
+    })),
+  };
 
-      {/* Sticky category bar */}
-      <div className="sticky top-[76px] z-30 -mx-4 border-y border-border bg-background/95 backdrop-blur md:mx-0 md:border">
-        <div className="flex items-stretch">
-          {searchOpen ? (
-            <div className="flex flex-1 items-center gap-2 px-4 py-3 mx-[0px] my-[10px]">
-              <Search size={16} className="shrink-0 text-muted-foreground" />
-              <input
-                autoFocus
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={text('ابحث في المنيو...', 'Search menu...')}
-                className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground/50"
-              />
-              <button onClick={closeSearch} className="shrink-0 text-muted-foreground hover:text-foreground transition">
-                <X size={16} />
-              </button>
-            </div>
-          ) : (
-            <>
-              <div className="flex flex-1 gap-0 overflow-x-auto scrollbar-none mx-[0px] my-[10px]">
-                {data.menu.map((category) => (
-                  <button
-                    key={category.id}
-                    onClick={() => {
-                      setActive(category.id);
-                      document.getElementById(category.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    }}
-                    className={`shrink-0 whitespace-nowrap px-4 py-3 text-sm font-bold border-b-2 transition ${
-                      active === category.id
-                        ? 'border-foreground text-foreground'
-                        : 'border-transparent text-muted-foreground hover:text-foreground'
-                    }`}
+  return (
+    <>
+      <SeoHead
+        title={`${text('القائمة', 'Menu')} | ${text(data.brand.ar, data.brand.en)}`}
+        description={text(
+          'قائمة مطعم شيشة روف توب — مازة باردة وساخنة، مشاوي، ترويقة، حلويات، مشروبات وشيشة معسل. الأسعار بالدينار الأردني.',
+          'Shesha Rooftop menu — cold & hot mezze, grills, breakfast, desserts, drinks and shisha. Prices in JOD.'
+        )}
+        canonical="/menu"
+        lang={lang}
+        jsonLd={menuSchema}
+      />
+
+      <div className="mx-auto max-w-7xl px-4 py-10 md:px-8">
+        <div className="mb-8 text-center">
+          <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">
+            {text('يرجى إعلامنا بأي نوع من الحساسية', 'Please inform us about any allergies')}
+          </p>
+          <h1
+            className="mt-3 text-3xl font-black text-foreground md:text-5xl"
+            style={{ fontFamily: "'Scheherazade New', serif", fontWeight: 700 }}
+          >
+            {text('القائمة', 'Menu')}
+          </h1>
+          <p className="mt-3 text-muted-foreground">
+            {text(
+              'الأسعار تشمل خدمة المطعم ولا تشمل أي رسوم توصيل خارجية.',
+              'Prices include restaurant service and exclude external delivery fees.',
+            )}
+          </p>
+        </div>
+
+        {/* Sticky category bar */}
+        <nav aria-label={text('تصفح الأقسام', 'Browse categories')} className="sticky top-[76px] z-30 -mx-4 border-y border-border bg-background/95 backdrop-blur md:mx-0 md:border">
+          <div className="flex items-stretch">
+            {searchOpen ? (
+              <div className="flex flex-1 items-center gap-2 px-4 py-3 mx-[0px] my-[10px]">
+                <Search size={16} className="shrink-0 text-muted-foreground" />
+                <input
+                  autoFocus
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={text('ابحث في المنيو...', 'Search menu...')}
+                  className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground/50"
+                />
+                <button onClick={closeSearch} className="shrink-0 text-muted-foreground hover:text-foreground transition">
+                  <X size={16} />
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="flex flex-1 gap-0 overflow-x-auto scrollbar-none mx-[0px] my-[10px]">
+                  {data.menu.map((category) => (
+                    <button
+                      key={category.id}
+                      onClick={() => {
+                        setActive(category.id);
+                        document.getElementById(category.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      }}
+                      className={`shrink-0 whitespace-nowrap px-4 py-3 text-sm font-bold border-b-2 transition ${
+                        active === category.id
+                          ? 'border-foreground text-foreground'
+                          : 'border-transparent text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {text(category.title.ar, category.title.en)}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  onClick={() => setSearchOpen(true)}
+                  className="shrink-0 border-s border-border px-4 text-muted-foreground hover:text-foreground transition"
+                  aria-label={text('بحث في القائمة', 'Search menu')}
+                >
+                  <Search size={17} />
+                </button>
+              </>
+            )}
+          </div>
+        </nav>
+
+        <div className="mt-10 grid gap-14">
+          {visibleCategories.map((category) => (
+            <section id={category.id} key={category.id} className="scroll-mt-32">
+              <div className="mb-5 flex flex-col justify-between gap-2 border-b border-border pb-4 md:flex-row md:items-end">
+                <div>
+                  <h2
+                    className="text-3xl font-black text-foreground"
+                    style={{ fontFamily: "'Scheherazade New', serif", fontWeight: 700 }}
                   >
                     {text(category.title.ar, category.title.en)}
-                  </button>
-                ))}
+                  </h2>
+                  {category.note && (
+                    <p className="mt-1 text-muted-foreground">
+                      {text(category.note.ar, category.note.en)}
+                    </p>
+                  )}
+                </div>
+                <span className="text-sm font-bold text-muted-foreground/60">
+                  {category.items.length} {lang === 'ar' ? 'أصناف' : 'items'}
+                </span>
               </div>
-              <button
-                onClick={() => setSearchOpen(true)}
-                className="shrink-0 border-s border-border px-4 text-muted-foreground hover:text-foreground transition"
-                aria-label={text('بحث', 'Search')}
-              >
-                <Search size={17} />
-              </button>
-            </>
-          )}
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {category.items.map((item) => <MenuCard key={item.id} item={item} />)}
+              </div>
+            </section>
+          ))}
         </div>
       </div>
-
-      <div className="mt-10 grid gap-14">
-        {visibleCategories.map((category) => (
-          <section id={category.id} key={category.id} className="scroll-mt-32">
-            <div className="mb-5 flex flex-col justify-between gap-2 border-b border-border pb-4 md:flex-row md:items-end">
-              <div>
-                <h2
-                  className="text-3xl font-black text-foreground"
-                  style={{ fontFamily: "'Scheherazade New', serif", fontWeight: 700 }}
-                >
-                  {text(category.title.ar, category.title.en)}
-                </h2>
-                {category.note && (
-                  <p className="mt-1 text-muted-foreground">
-                    {text(category.note.ar, category.note.en)}
-                  </p>
-                )}
-              </div>
-              <span className="text-sm font-bold text-muted-foreground/60">
-                {category.items.length} {lang === 'ar' ? 'أصناف' : 'items'}
-              </span>
-            </div>
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {category.items.map((item) => <MenuCard key={item.id} item={item} />)}
-            </div>
-          </section>
-        ))}
-      </div>
-    </div>
+    </>
   );
 }
