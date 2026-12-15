@@ -191,7 +191,7 @@
 
   body {
     @apply bg-background text-foreground;
-    font-family: 'IBM Plex Sans Arabic', 'Inter', sans-serif;
+    font-family: 'Thmanyah Sans', 'Inter', sans-serif;
   }
 
   html {

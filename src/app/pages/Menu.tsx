@@ -131,7 +131,7 @@ export function Menu() {
           </p>
           <h1
             className="mt-3 text-3xl font-black text-foreground md:text-5xl"
-            style={{ fontFamily: "'Scheherazade New', serif", fontWeight: 700 }}
+            style={{ fontFamily: "'Thmanyah Sans', sans-serif", fontWeight: 400 }}
           >
             {text('القائمة', 'Menu')}
           </h1>
@@ -238,7 +238,7 @@ export function Menu() {
                 <div>
                   <h2
                     className="text-3xl font-black text-foreground"
-                    style={{ fontFamily: "'Scheherazade New', serif", fontWeight: 700 }}
+                    style={{ fontFamily: "'Thmanyah Sans', sans-serif", fontWeight: 400 }}
                   >
                     {text(category.title.ar, category.title.en)}
                   </h2>

@@ -45,7 +45,7 @@ export function About() {
             </p>
             <h1
               className="mt-3 max-w-4xl text-3xl text-foreground md:text-5xl"
-              style={{ fontFamily: "'Scheherazade New', serif", fontWeight: 700 }}
+              style={{ fontFamily: "'Thmanyah Sans', sans-serif", fontWeight: 400 }}
             >
               {text(data.storyTitle.ar, data.storyTitle.en)}
             </h1>
