@@ -52,10 +52,11 @@ export function SiteHeader() {
 
   return (
     <header
-      className={`sticky top-0 z-50 border-b transition-all duration-300 md:border-border md:bg-background/90 md:backdrop-blur-xl ${
-        mobileTransparent ? 'border-transparent' : 'border-border bg-background/90 backdrop-blur-xl'
+      className={`sticky top-0 z-50 transition-all duration-300 ${
+        mobileTransparent
+          ? 'md:border-b md:border-border md:bg-background/90 md:backdrop-blur-xl'
+          : 'border-b border-border bg-background/90 backdrop-blur-xl'
       }`}
-      style={mobileTransparent ? { background: 'transparent' } : undefined}
     >
       <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between px-4 md:px-8">
         <Link to="/" className="flex items-center">
