@@ -1070,7 +1070,16 @@ function SeoSection({ seo, setSeo, data, text }: {
   const [copied, setCopied] = useState<string | null>(null);
 
   function copy(key: string, value: string) {
-    navigator.clipboard.writeText(value).then(() => { setCopied(key); setTimeout(() => setCopied(null), 2000); });
+    const el = document.createElement('textarea');
+    el.value = value;
+    el.style.position = 'fixed';
+    el.style.opacity = '0';
+    document.body.appendChild(el);
+    el.select();
+    document.execCommand('copy');
+    document.body.removeChild(el);
+    setCopied(key);
+    setTimeout(() => setCopied(null), 2000);
   }
 
   function CopyBtn({ id, value }: { id: string; value: string }) {
@@ -1252,7 +1261,14 @@ function ConnectionResult({ status, onRetest }: { status: ConnectionStatus; onRe
   const [copied, setCopied] = useState(false);
 
   function copySql() {
-    navigator.clipboard.writeText(CREATE_TABLE_SQL);
+    const el = document.createElement('textarea');
+    el.value = CREATE_TABLE_SQL;
+    el.style.position = 'fixed';
+    el.style.opacity = '0';
+    document.body.appendChild(el);
+    el.select();
+    document.execCommand('copy');
+    document.body.removeChild(el);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   }
