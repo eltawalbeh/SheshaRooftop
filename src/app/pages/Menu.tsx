@@ -210,18 +210,14 @@ export function Menu() {
                 </div>
                 <div className="flex shrink-0 items-stretch border-s border-border">
                   <button
-                    onClick={() => setViewMode('card')}
-                    className={`px-3 transition ${viewMode === 'card' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
-                    aria-label={text('عرض بطاقات', 'Card view')}
+                    onClick={() => setViewMode(viewMode === 'card' ? 'list' : 'card')}
+                    className="flex items-center gap-1.5 px-3 text-muted-foreground hover:text-foreground transition text-xs font-bold whitespace-nowrap"
+                    aria-label={viewMode === 'card' ? text('عرض قائمة', 'List view') : text('عرض بطاقات', 'Grid view')}
                   >
-                    <LayoutGrid size={15} />
-                  </button>
-                  <button
-                    onClick={() => setViewMode('list')}
-                    className={`px-3 transition border-s border-border ${viewMode === 'list' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
-                    aria-label={text('عرض قائمة', 'List view')}
-                  >
-                    <List size={15} />
+                    {viewMode === 'card' ? <List size={14} /> : <LayoutGrid size={14} />}
+                    <span className="hidden sm:inline">
+                      {viewMode === 'card' ? text('قائمة', 'List view') : text('شبكة', 'Grid view')}
+                    </span>
                   </button>
                   <button
                     onClick={() => setSearchOpen(true)}
