@@ -5,7 +5,7 @@ import {
   LayoutDashboard, Package, FileText, Settings, Users,
   LogOut, Menu, X, ChevronRight, Shield, Globe, Info
 } from 'lucide-react';
-import { Logo } from '../../components/Logo';
+import logo from '../../../imports/image-5.png';
 
 const ADMIN_LANG_KEY = 'etihad_admin_lang';
 
@@ -110,7 +110,7 @@ export function AdminLayout() {
       `}>
         {/* Logo */}
         <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-gray-700">
-          <Logo variant="white" height={42} />
+          <img src={logo} alt="Shesha Restaurant & Café" className="h-[38px] w-auto object-contain" />
           <button
             onClick={() => setSidebarOpen(false)}
             className="text-gray-400 hover:text-white lg:hidden shrink-0"
