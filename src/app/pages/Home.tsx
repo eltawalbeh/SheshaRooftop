@@ -158,9 +158,9 @@ export function Home() {
       <section className="bg-card px-4 py-5 text-foreground md:px-8 border-t border-border">
         <div className="mx-auto grid max-w-7xl gap-4 md:grid-cols-3">
           {[
-            { icon: <MapPin />, title: text('العنوان', 'Address'), value: text(data.address.ar, data.address.en) },
+            { icon: <MapPin />, title: text('العنوان', 'Address'), value: text(data.address.ar, data.address.en), href: 'https://maps.app.goo.gl/knjxoWNUVXXEBzLx5' },
             { icon: <Clock />, title: text('ساعات العمل', 'Opening Hours'), value: text(data.hours.ar, data.hours.en) },
-            { icon: <CalendarDays />, title: text('الحجز', 'Reservations'), value: data.phone },
+            { icon: <CalendarDays />, title: text('الحجز', 'Reservations'), value: data.phone, href: `tel:${data.phone.replace(/\s/g, '')}` },
           ].map((item, i) => (
             <motion.div
               key={item.title}
@@ -169,7 +169,13 @@ export function Home() {
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: i * 0.1 }}
             >
-              <Info icon={item.icon} title={item.title} value={item.value} />
+              {item.href ? (
+                <a href={item.href} className="block hover:opacity-80 transition">
+                  <Info icon={item.icon} title={item.title} value={item.value} />
+                </a>
+              ) : (
+                <Info icon={item.icon} title={item.title} value={item.value} />
+              )}
             </motion.div>
           ))}
         </div>

@@ -32,10 +32,10 @@ export function SiteFooter() {
             {text('معلومات التواصل', 'Contact')}
           </h3>
           <div className="grid gap-3 text-sm text-foreground/70">
-            <span className="flex items-center gap-2">
+            <a href="https://maps.app.goo.gl/knjxoWNUVXXEBzLx5" className="flex items-center gap-2 hover:text-foreground transition">
               <MapPin size={16} /> {text(data.address.ar, data.address.en)}
-            </span>
-            <a className="flex items-center gap-2 hover:text-foreground transition" href={`tel:${data.phone}`}>
+            </a>
+            <a className="flex items-center gap-2 hover:text-foreground transition" href={`tel:${data.phone.replace(/\s/g, '')}`}>
               <Phone size={16} /> {data.phone}
             </a>
             <a className="flex items-center gap-2 hover:text-foreground transition" href={`mailto:${data.email}`}>

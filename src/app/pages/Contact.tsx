@@ -88,7 +88,7 @@ export function Contact() {
 
           {/* Semantic address block — key for Local SEO & GEO */}
           <address className="not-italic mt-8 grid gap-4">
-            <Info icon={<MapPin />} label={text('العنوان', 'Address')} value={text(data.address.ar, data.address.en)} />
+            <Info icon={<MapPin />} label={text('العنوان', 'Address')} value={text(data.address.ar, data.address.en)} href="https://maps.app.goo.gl/knjxoWNUVXXEBzLx5" />
             <Info
               icon={<Phone />}
               label={text('الهاتف', 'Phone')}
