@@ -550,6 +550,7 @@ function BrandSection({ draft, setDraft, text }: {
           <LocalizedField label="Hero Subtitle"    value={draft.heroSubtitle} onChange={v => setDraft({ ...draft, heroSubtitle: v })} textarea />
           <LocalizedField label="Story Title"      value={draft.storyTitle}  onChange={v => setDraft({ ...draft, storyTitle: v })} />
           <LocalizedField label="Story Text"       value={draft.story}       onChange={v => setDraft({ ...draft, story: v })} textarea />
+          <LocalizedField label={text('ملاحظة أسفل عنوان القائمة', 'Menu Page Subtitle')} value={draft.menuSubtitle ?? { ar: '', en: '' }} onChange={v => setDraft({ ...draft, menuSubtitle: v })} textarea />
         </div>
       </Card>
       <Card title={text('الصور والتواصل الاجتماعي', 'Images & Social')} subtitle={text('صورة الغلاف وروابط التواصل', 'Hero background and social links')}>

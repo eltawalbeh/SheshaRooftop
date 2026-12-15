@@ -135,12 +135,11 @@ export function Menu() {
           >
             {text('القائمة', 'Menu')}
           </h1>
-          <p className="mt-3 text-muted-foreground">
-            {text(
-              'الأسعار تشمل خدمة المطعم ولا تشمل أي رسوم توصيل خارجية.',
-              'Prices include restaurant service and exclude external delivery fees.',
-            )}
-          </p>
+          {(data.menuSubtitle?.ar || data.menuSubtitle?.en) && (
+            <p className="mt-3 text-muted-foreground">
+              {text(data.menuSubtitle.ar, data.menuSubtitle.en)}
+            </p>
+          )}
         </div>
 
         {/* Sticky category bar */}

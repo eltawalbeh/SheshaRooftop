@@ -35,6 +35,7 @@ export type RestaurantData = {
   email: string;
   hours: Localized;
   instagram: string;
+  menuSubtitle: Localized;
   heroImage: string;
   gallery: string[];
   menu: MenuCategory[];
@@ -70,6 +71,10 @@ export const defaultRestaurantData: RestaurantData = {
   email: 'hello@shesha-rooftop.com',
   hours: { ar: 'يومياً من 9 صباحاً حتى 1 بعد منتصف الليل', en: 'Daily from 9 AM to 1 AM' },
   instagram: 'https://instagram.com',
+  menuSubtitle: {
+    ar: 'الأسعار تشمل خدمة المطعم ولا تشمل أي رسوم توصيل خارجية.',
+    en: 'Prices include restaurant service and exclude external delivery fees.',
+  },
   heroImage: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1800&q=85',
   gallery: [
     foodImages.mezze,
