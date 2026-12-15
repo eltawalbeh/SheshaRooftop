@@ -52,8 +52,8 @@ const foodImages = {
 };
 
 export const defaultRestaurantData: RestaurantData = {
-  brand: { ar: 'شيشة ومشاوي', en: 'Shesha & Grill' },
-  tagline: { ar: 'مطعم شرقي بلمسة بيروتية', en: 'A Levantine table with a Beirut soul' },
+  brand: { ar: 'شيشة روف توب', en: 'Shesha Rooftop' },
+  tagline: { ar: 'روف توب، جلسة، وشيشة', en: 'Rooftop. Vibes. Shisha.' },
   heroTitle: { ar: 'جلسة شرقية، نَفَس هادئ، ومائدة مليانة', en: 'Levantine dining, calm shisha, full tables' },
   heroSubtitle: {
     ar: 'من الفطور والمناقيش إلى المشاوي والمازة والشيشة، كل شيء لمطعم واحد وفرع واحد بتجربة واضحة وسهلة.',

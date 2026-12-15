@@ -15,7 +15,7 @@ export function SiteFooter() {
           >
             {text(data.brand.ar, data.brand.en)}
           </h2>
-          <p className="mt-1 text-[10px] font-bold tracking-[0.2em] uppercase text-white/40">AL BEIRUTI</p>
+          <p className="mt-1 text-[10px] font-bold tracking-[0.2em] uppercase text-white/40">SHESHA ROOFTOP</p>
           <p className="mt-4 max-w-md leading-7 text-white/60">{text(data.heroSubtitle.ar, data.heroSubtitle.en)}</p>
         </div>
         <div>

@@ -43,7 +43,7 @@ export function SiteHeader() {
               {text(data.brand.ar, data.brand.en)}
             </span>
             <span className="block text-[10px] font-bold tracking-[0.2em] text-neutral-400 uppercase">
-              {lang === 'ar' ? 'AL BEIRUTI' : data.brand.ar}
+              {lang === 'ar' ? 'SHESHA ROOFTOP' : data.brand.ar}
             </span>
           </span>
         </Link>
