@@ -1,6 +1,7 @@
 import { Link, NavLink, useLocation } from 'react-router';
 import { Menu as MenuIcon, Search, X } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useRestaurant } from '../context/RestaurantContext';
 import { ThemeLogo } from './ThemeLogo';
 
@@ -95,11 +96,19 @@ export function SiteHeader() {
           </button>
         </div>
       </div>
-      {open && (
-        <div className="border-t border-border px-4 py-4 md:hidden bg-background">
-          {nav}
-        </div>
-      )}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.25, ease: 'easeInOut' }}
+            className="overflow-hidden border-t border-border md:hidden bg-background"
+          >
+            <div className="px-4 py-4">{nav}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 }
