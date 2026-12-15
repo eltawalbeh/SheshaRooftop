@@ -1311,7 +1311,7 @@ function MenuAddSection({ draft, setDraft, text, lang, navigate }: {
 ═══════════════════════════════════════════ */
 
 type BulkRow = {
-  catEn: string; catAr: string;
+  catEn: string; catAr: string; catSlug: string;
   nameEn: string; nameAr: string;
   descEn: string; descAr: string;
   price: number; featured: boolean; vegetarian: boolean;
@@ -1321,17 +1321,21 @@ type BulkRow = {
 type BulkStep = 'upload' | 'preview' | 'done';
 
 const CSV_HEADERS = [
-  'Category EN', 'Category AR',
+  'Category EN', 'Category AR', 'Category Slug',
   'Name EN', 'Name AR',
   'Description EN', 'Description AR',
   'Price (JOD)', 'Featured (yes/no)', 'Vegetarian (yes/no)',
 ];
 
+function toSlug(en: string) {
+  return en.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+}
+
 const CSV_SAMPLE: string[][] = [
-  ['Breakfast', 'ترويقة', 'Arabic Breakfast', 'فطور عربي', 'Eggs, labneh and hummus', 'بيض ولبنة وحمص', '18', 'yes', 'no'],
-  ['Breakfast', 'ترويقة', 'Labneh with Walnuts', 'لبنة بالجوز', 'Creamy labneh with olive oil and walnuts', 'لبنة بزيت الزيتون والجوز', '5', 'no', 'yes'],
-  ['Cold Mezze', 'مازة باردة', 'Hummus', 'حمص', 'Chickpeas with tahini and olive oil', 'حمص بالطحينة وزيت الزيتون', '5', 'no', 'yes'],
-  ['Grills', 'مشاوي', 'Mixed Grill', 'مشاوي مشكلة', 'Kebab, shish tawook and grilled vegetables', 'كباب وشيش طاووق وخضار مشوية', '24', 'yes', 'no'],
+  ['Breakfast', 'ترويقة', 'breakfast', 'Arabic Breakfast', 'فطور عربي', 'Eggs, labneh and hummus', 'بيض ولبنة وحمص', '18', 'yes', 'no'],
+  ['Breakfast', 'ترويقة', 'breakfast', 'Labneh with Walnuts', 'لبنة بالجوز', 'Creamy labneh with olive oil and walnuts', 'لبنة بزيت الزيتون والجوز', '5', 'no', 'yes'],
+  ['Cold Mezze', 'مازة باردة', 'cold-mezze', 'Hummus', 'حمص', 'Chickpeas with tahini and olive oil', 'حمص بالطحينة وزيت الزيتون', '5', 'no', 'yes'],
+  ['Grills', 'مشاوي', 'grills', 'Mixed Grill', 'مشاوي مشكلة', 'Kebab, shish tawook and grilled vegetables', 'كباب وشيش طاووق وخضار مشوية', '24', 'yes', 'no'],
 ];
 
 function csvEscape(val: string) {
@@ -1388,13 +1392,14 @@ function rowsToBulk(csvRows: string[][]): BulkRow[] {
   return dataRows
     .filter(r => r.some(c => c.trim()))
     .map((cols) => {
-      const [catEn = '', catAr = '', nameEn = '', nameAr = '', descEn = '', descAr = '', priceStr = '0', featStr = '', vegStr = ''] = cols;
-      if (!catEn.trim()) return { catEn, catAr, nameEn, nameAr, descEn, descAr, price: 0, featured: false, vegetarian: false, valid: false, error: 'Category EN (column A) is required' };
-      if (!nameEn.trim()) return { catEn, catAr, nameEn, nameAr, descEn, descAr, price: 0, featured: false, vegetarian: false, valid: false, error: 'Name EN (column C) is required' };
-      if (!nameAr.trim()) return { catEn, catAr, nameEn, nameAr, descEn, descAr, price: 0, featured: false, vegetarian: false, valid: false, error: 'Name AR (column D) is required' };
+      const [catEn = '', catAr = '', catSlugRaw = '', nameEn = '', nameAr = '', descEn = '', descAr = '', priceStr = '0', featStr = '', vegStr = ''] = cols;
+      const catSlug = catSlugRaw.trim() || toSlug(catEn);
+      if (!catEn.trim()) return { catEn, catAr, catSlug, nameEn, nameAr, descEn, descAr, price: 0, featured: false, vegetarian: false, valid: false, error: 'Category EN (column A) is required' };
+      if (!nameEn.trim()) return { catEn, catAr, catSlug, nameEn, nameAr, descEn, descAr, price: 0, featured: false, vegetarian: false, valid: false, error: 'Name EN (column D) is required' };
+      if (!nameAr.trim()) return { catEn, catAr, catSlug, nameEn, nameAr, descEn, descAr, price: 0, featured: false, vegetarian: false, valid: false, error: 'Name AR (column E) is required' };
       const price = parseFloat(priceStr.replace(',', '.'));
       return {
-        catEn: catEn.trim(), catAr: catAr.trim(),
+        catEn: catEn.trim(), catAr: catAr.trim(), catSlug,
         nameEn: nameEn.trim(), nameAr: nameAr.trim(),
         descEn: descEn.trim(), descAr: descAr.trim(),
         price: isNaN(price) ? 0 : price,
@@ -1461,8 +1466,13 @@ function MenuBulkSection({ draft, setDraft, text, lang, navigate }: {
     for (const row of validRows) {
       let catIdx = newMenu.findIndex(c => c.title.en.toLowerCase() === row.catEn.toLowerCase());
       if (catIdx === -1) {
+        const slugBase = row.catSlug || toSlug(row.catEn);
+        // ensure uniqueness if slug already taken
+        let slug = slugBase;
+        let suffix = 2;
+        while (newMenu.some(c => c.id === slug)) { slug = `${slugBase}-${suffix++}`; }
         newMenu.push({
-          id: `cat-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          id: slug,
           title: { en: row.catEn, ar: row.catAr || row.catEn },
           items: [],
         });
@@ -1507,9 +1517,9 @@ function MenuBulkSection({ draft, setDraft, text, lang, navigate }: {
             <Upload size={14} className="rotate-180" /> {text('تنزيل نموذج CSV', 'Download CSV Template')}
           </button>
           <div className="text-sm text-muted-foreground">
-            <p className="font-bold text-foreground">{text('9 أعمدة:', '9 columns:')}</p>
+            <p className="font-bold text-foreground">{text('10 أعمدة:', '10 columns:')}</p>
             <p className="mt-0.5 font-mono text-xs leading-5 text-muted-foreground/80">
-              Category EN · Category AR · Name EN · Name AR · Desc EN · Desc AR · Price · Featured · Vegetarian
+              Category EN · Category AR · Category Slug · Name EN · Name AR · Desc EN · Desc AR · Price · Featured · Vegetarian
             </p>
           </div>
         </div>
@@ -1616,6 +1626,7 @@ function MenuBulkSection({ draft, setDraft, text, lang, navigate }: {
             <tr className="border-b border-border bg-foreground/[0.03] text-[10px] uppercase tracking-wider text-muted-foreground">
               <th className="px-3 py-2.5 text-start w-8">#</th>
               <th className="px-3 py-2.5 text-start">Category</th>
+              <th className="px-3 py-2.5 text-start">Slug</th>
               <th className="px-3 py-2.5 text-start">Name EN</th>
               <th className="px-3 py-2.5 text-start">Name AR</th>
               <th className="px-3 py-2.5 text-start">Description EN</th>
@@ -1633,6 +1644,7 @@ function MenuBulkSection({ draft, setDraft, text, lang, navigate }: {
                   <span className="text-foreground/70">{row.catEn || '—'}</span>
                   {row.catAr && <span className="ms-1.5 text-muted-foreground/50" dir="rtl">· {row.catAr}</span>}
                 </td>
+                <td className="px-3 py-2.5 font-mono text-xs text-muted-foreground">#{row.catSlug || '—'}</td>
                 <td className="px-3 py-2.5 font-bold text-foreground max-w-[140px] truncate">{row.nameEn || '—'}</td>
                 <td className="px-3 py-2.5 text-foreground/80 max-w-[120px] truncate" dir="rtl">{row.nameAr || '—'}</td>
                 <td className="px-3 py-2.5 text-muted-foreground max-w-[200px] truncate">{row.descEn || <span className="italic text-muted-foreground/40">empty</span>}</td>
