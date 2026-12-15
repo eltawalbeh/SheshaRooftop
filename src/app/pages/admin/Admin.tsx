@@ -17,6 +17,7 @@ import {
 } from '../../data/restaurantData';
 import {
   saveRestaurantData, saveSeoConfig, fetchSeoConfig,
+  saveThemeToApi,
   getAdminToken, setAdminToken,
   type SeoConfig,
 } from '../../utils/api';

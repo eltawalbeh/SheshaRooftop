@@ -9,8 +9,13 @@ export function Home() {
 
   return (
     <>
+      {/* Hero — always dark (image overlay), intentionally kept dark regardless of theme */}
       <section className="relative min-h-[calc(100vh-76px)] overflow-hidden bg-black">
-        <img src={data.heroImage} alt={text(data.brand.ar, data.brand.en)} className="absolute inset-0 h-full w-full object-cover opacity-60" />
+        <img
+          src={data.heroImage}
+          alt={text(data.brand.ar, data.brand.en)}
+          className="absolute inset-0 h-full w-full object-cover opacity-60"
+        />
         <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/80" />
         <div className="relative mx-auto flex min-h-[calc(100vh-76px)] max-w-7xl items-end px-4 pb-20 pt-24 md:px-8">
           <div className="max-w-3xl text-white">
@@ -23,9 +28,14 @@ export function Home() {
             >
               {text(data.heroTitle.ar, data.heroTitle.en)}
             </h1>
-            <p className="mt-5 max-w-2xl text-lg leading-8 text-white/70">{text(data.heroSubtitle.ar, data.heroSubtitle.en)}</p>
+            <p className="mt-5 max-w-2xl text-lg leading-8 text-white/70">
+              {text(data.heroSubtitle.ar, data.heroSubtitle.en)}
+            </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link to="/menu" className="bg-white px-6 py-3 font-bold text-black hover:bg-neutral-200 transition">
+              <Link
+                to="/menu"
+                className="bg-white px-6 py-3 font-bold text-black hover:bg-neutral-200 transition"
+              >
                 {text('شاهد القائمة', 'View Menu')}
               </Link>
               <a
@@ -39,40 +49,66 @@ export function Home() {
         </div>
       </section>
 
-      <section className="bg-[#0d0d0d] px-4 py-5 text-white md:px-8 border-t border-white/10">
+      {/* Info bar */}
+      <section className="bg-card px-4 py-5 text-foreground md:px-8 border-t border-border">
         <div className="mx-auto grid max-w-7xl gap-4 md:grid-cols-3">
-          <Info icon={<MapPin />} title={text('العنوان', 'Address')} value={text(data.address.ar, data.address.en)} />
-          <Info icon={<Clock />} title={text('ساعات العمل', 'Opening Hours')} value={text(data.hours.ar, data.hours.en)} />
-          <Info icon={<CalendarDays />} title={text('الحجز', 'Reservations')} value={data.phone} />
+          <Info icon={<MapPin />}       title={text('العنوان', 'Address')}       value={text(data.address.ar, data.address.en)} />
+          <Info icon={<Clock />}        title={text('ساعات العمل', 'Opening Hours')} value={text(data.hours.ar, data.hours.en)} />
+          <Info icon={<CalendarDays />} title={text('الحجز', 'Reservations')}    value={data.phone} />
         </div>
       </section>
 
+      {/* Featured dishes */}
       <section className="mx-auto max-w-7xl px-4 py-16 md:px-8">
         <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
-            <p className="text-sm font-bold text-neutral-500 uppercase tracking-widest">{text('اختيارات الشيف', "Chef's Picks")}</p>
-            <h2 className="mt-2 text-2xl font-black text-white md:text-4xl">{text('أطباق مميزة من قائمتنا', 'Featured dishes from our menu')}</h2>
+            <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">
+              {text('اختيارات الشيف', "Chef's Picks")}
+            </p>
+            <h2 className="mt-2 text-2xl font-black text-foreground md:text-4xl">
+              {text('أطباق مميزة من قائمتنا', 'Featured dishes from our menu')}
+            </h2>
           </div>
-          <Link to="/menu" className="font-bold text-white border-b border-white pb-0.5 hover:text-neutral-300 transition">{text('كل القائمة', 'Full menu')}</Link>
+          <Link
+            to="/menu"
+            className="font-bold text-foreground border-b border-foreground pb-0.5 hover:text-muted-foreground transition"
+          >
+            {text('كل القائمة', 'Full menu')}
+          </Link>
         </div>
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {featured.map((item) => <MenuCard key={item.id} item={item} />)}
         </div>
       </section>
 
-      <section className="bg-[#0d0d0d] px-4 py-16 md:px-8 border-t border-white/5">
+      {/* Story section */}
+      <section className="bg-card px-4 py-16 md:px-8 border-t border-border">
         <div className="mx-auto grid max-w-7xl gap-10 md:grid-cols-2 md:items-center">
           <div>
-            <p className="text-sm font-bold text-neutral-500 uppercase tracking-widest">{text(data.storyTitle.ar, data.storyTitle.en)}</p>
-            <h2 className="mt-2 text-2xl font-black text-white md:text-4xl">{text('مطعم واحد، تجربة واضحة', 'One restaurant, one clear experience')}</h2>
-            <p className="mt-5 text-lg leading-9 text-neutral-400">{text(data.story.ar, data.story.en)}</p>
-            <Link to="/about" className="mt-7 inline-block bg-white px-6 py-3 font-bold text-black hover:bg-neutral-200 transition">
+            <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">
+              {text(data.storyTitle.ar, data.storyTitle.en)}
+            </p>
+            <h2 className="mt-2 text-2xl font-black text-foreground md:text-4xl">
+              {text('مطعم واحد، تجربة واضحة', 'One restaurant, one clear experience')}
+            </h2>
+            <p className="mt-5 text-lg leading-9 text-muted-foreground">
+              {text(data.story.ar, data.story.en)}
+            </p>
+            <Link
+              to="/about"
+              className="mt-7 inline-block bg-primary px-6 py-3 font-bold text-primary-foreground hover:bg-primary/90 transition"
+            >
               {text('اقرأ قصتنا', 'Read our story')}
             </Link>
           </div>
           <div className="grid grid-cols-2 gap-3">
             {data.gallery.map((image, index) => (
-              <img key={image} src={image} alt="" className={`h-40 w-full object-cover md:h-56 ${index === 1 ? 'mt-6 md:mt-8' : ''}`} />
+              <img
+                key={image}
+                src={image}
+                alt=""
+                className={`h-40 w-full object-cover md:h-56 ${index === 1 ? 'mt-6 md:mt-8' : ''}`}
+              />
             ))}
           </div>
         </div>
@@ -83,11 +119,13 @@ export function Home() {
 
 function Info({ icon, title, value }: { icon: React.ReactNode; title: string; value: string }) {
   return (
-    <div className="flex items-center gap-4 border border-white/10 bg-white/5 p-4">
-      <span className="grid h-11 w-11 place-items-center bg-white text-black shrink-0">{icon}</span>
+    <div className="flex items-center gap-4 border border-border bg-foreground/5 p-4">
+      <span className="grid h-11 w-11 place-items-center bg-primary text-primary-foreground shrink-0">
+        {icon}
+      </span>
       <span>
-        <span className="block text-sm text-white/40">{title}</span>
-        <span className="font-bold text-white">{value}</span>
+        <span className="block text-sm text-foreground/40">{title}</span>
+        <span className="font-bold text-foreground">{value}</span>
       </span>
     </div>
   );

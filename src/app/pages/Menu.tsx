@@ -16,7 +16,9 @@ export function Menu() {
       .map((category) => ({
         ...category,
         items: category.items.filter((item) =>
-          `${item.name.ar} ${item.name.en} ${item.description.ar} ${item.description.en}`.toLowerCase().includes(clean)
+          `${item.name.ar} ${item.name.en} ${item.description.ar} ${item.description.en}`
+            .toLowerCase()
+            .includes(clean)
         ),
       }))
       .filter((category) => category.items.length);
@@ -30,42 +32,42 @@ export function Menu() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 md:px-8">
       <div className="mb-8 text-center">
-        <p className="text-sm font-bold text-neutral-500 uppercase tracking-widest">
+        <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">
           {text('يرجى إعلامنا بأي نوع من الحساسية', 'Please inform us about any allergies')}
         </p>
         <h1
-          className="mt-3 text-3xl font-black text-white md:text-5xl"
+          className="mt-3 text-3xl font-black text-foreground md:text-5xl"
           style={{ fontFamily: "'Scheherazade New', serif", fontWeight: 700 }}
         >
           {text('القائمة', 'Menu')}
         </h1>
-        <p className="mt-3 text-neutral-500">
-          {text('الأسعار تشمل خدمة المطعم ولا تشمل أي رسوم توصيل خارجية.', 'Prices include restaurant service and exclude external delivery fees.')}
+        <p className="mt-3 text-muted-foreground">
+          {text(
+            'الأسعار تشمل خدمة المطعم ولا تشمل أي رسوم توصيل خارجية.',
+            'Prices include restaurant service and exclude external delivery fees.',
+          )}
         </p>
       </div>
 
-      {/* Single sticky row: tabs + search button/input */}
-      <div className="sticky top-[76px] z-30 -mx-4 border-y border-white/10 bg-[#0a0a0a]/95 backdrop-blur md:mx-0 md:border">
+      {/* Sticky category bar */}
+      <div className="sticky top-[76px] z-30 -mx-4 border-y border-border bg-background/95 backdrop-blur md:mx-0 md:border">
         <div className="flex items-stretch">
-
           {searchOpen ? (
-            /* Expanded search input — fills the whole bar */
             <div className="flex flex-1 items-center gap-2 px-4 py-3 mx-[0px] my-[10px]">
-              <Search size={16} className="shrink-0 text-neutral-500" />
+              <Search size={16} className="shrink-0 text-muted-foreground" />
               <input
                 autoFocus
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={text('ابحث في المنيو...', 'Search menu...')}
-                className="flex-1 bg-transparent text-sm text-white outline-none placeholder:text-neutral-600"
+                className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground/50"
               />
-              <button onClick={closeSearch} className="shrink-0 text-neutral-500 hover:text-white transition">
+              <button onClick={closeSearch} className="shrink-0 text-muted-foreground hover:text-foreground transition">
                 <X size={16} />
               </button>
             </div>
           ) : (
             <>
-              {/* Category tabs — scrollable */}
               <div className="flex flex-1 gap-0 overflow-x-auto scrollbar-none mx-[0px] my-[10px]">
                 {data.menu.map((category) => (
                   <button
@@ -76,19 +78,17 @@ export function Menu() {
                     }}
                     className={`shrink-0 whitespace-nowrap px-4 py-3 text-sm font-bold border-b-2 transition ${
                       active === category.id
-                        ? 'border-white text-white'
-                        : 'border-transparent text-neutral-500 hover:text-white'
+                        ? 'border-foreground text-foreground'
+                        : 'border-transparent text-muted-foreground hover:text-foreground'
                     }`}
                   >
                     {text(category.title.ar, category.title.en)}
                   </button>
                 ))}
               </div>
-
-              {/* Search button */}
               <button
                 onClick={() => setSearchOpen(true)}
-                className="shrink-0 border-s border-white/10 px-4 text-neutral-500 hover:text-white transition"
+                className="shrink-0 border-s border-border px-4 text-muted-foreground hover:text-foreground transition"
                 aria-label={text('بحث', 'Search')}
               >
                 <Search size={17} />
@@ -101,19 +101,21 @@ export function Menu() {
       <div className="mt-10 grid gap-14">
         {visibleCategories.map((category) => (
           <section id={category.id} key={category.id} className="scroll-mt-32">
-            <div className="mb-5 flex flex-col justify-between gap-2 border-b border-white/10 pb-4 md:flex-row md:items-end">
+            <div className="mb-5 flex flex-col justify-between gap-2 border-b border-border pb-4 md:flex-row md:items-end">
               <div>
                 <h2
-                  className="text-3xl font-black text-white"
+                  className="text-3xl font-black text-foreground"
                   style={{ fontFamily: "'Scheherazade New', serif", fontWeight: 700 }}
                 >
                   {text(category.title.ar, category.title.en)}
                 </h2>
                 {category.note && (
-                  <p className="mt-1 text-neutral-500">{text(category.note.ar, category.note.en)}</p>
+                  <p className="mt-1 text-muted-foreground">
+                    {text(category.note.ar, category.note.en)}
+                  </p>
                 )}
               </div>
-              <span className="text-sm font-bold text-neutral-600">
+              <span className="text-sm font-bold text-muted-foreground/60">
                 {category.items.length} {lang === 'ar' ? 'أصناف' : 'items'}
               </span>
             </div>
