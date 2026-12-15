@@ -162,23 +162,18 @@ export function Menu() {
               </div>
             ) : (
               <>
-                <div className="relative flex flex-1 min-w-0 my-[10px]">
-                  {/* Start fade + arrow */}
-                  {canScrollStart && (
-                    <>
-                      <div
-                        className="pointer-events-none absolute start-0 top-0 bottom-0 w-10 z-10"
-                        style={{ background: lang === 'ar' ? 'linear-gradient(to left, transparent, var(--color-background))' : 'linear-gradient(to right, transparent, var(--color-background))' }}
-                      />
-                      <button
-                        onClick={() => scrollNav('start')}
-                        className="absolute start-0 top-1/2 -translate-y-1/2 z-20 flex h-7 w-7 items-center justify-center text-muted-foreground hover:text-foreground transition"
-                        aria-label={text('تمرير لليمين', 'Scroll left')}
-                      >
-                        {lang === 'ar' ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-                      </button>
-                    </>
-                  )}
+                <div className="flex flex-1 min-w-0 items-center my-[10px]">
+                  {/* Start arrow — takes up its own space, no overlap */}
+                  <button
+                    onClick={() => scrollNav('start')}
+                    className={`shrink-0 flex h-full w-8 items-center justify-center border-e border-border text-muted-foreground hover:text-foreground transition ${canScrollStart ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+                    aria-label={text('تمرير لليمين', 'Scroll backward')}
+                    tabIndex={canScrollStart ? 0 : -1}
+                  >
+                    {lang === 'ar' ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
+                  </button>
+
+                  {/* Scrollable category list */}
                   <div
                     ref={navScrollRef}
                     className="flex flex-1 gap-0 overflow-x-auto scrollbar-none"
@@ -202,22 +197,16 @@ export function Menu() {
                       </button>
                     ))}
                   </div>
-                  {/* End fade + arrow */}
-                  {canScrollEnd && (
-                    <>
-                      <div
-                        className="pointer-events-none absolute end-0 top-0 bottom-0 w-10 z-10"
-                        style={{ background: lang === 'ar' ? 'linear-gradient(to right, transparent, var(--color-background))' : 'linear-gradient(to left, transparent, var(--color-background))' }}
-                      />
-                      <button
-                        onClick={() => scrollNav('end')}
-                        className="absolute end-0 top-1/2 -translate-y-1/2 z-20 flex h-7 w-7 items-center justify-center text-muted-foreground hover:text-foreground transition"
-                        aria-label={text('تمرير لليسار', 'Scroll right')}
-                      >
-                        {lang === 'ar' ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
-                      </button>
-                    </>
-                  )}
+
+                  {/* End arrow — takes up its own space, no overlap */}
+                  <button
+                    onClick={() => scrollNav('end')}
+                    className={`shrink-0 flex h-full w-8 items-center justify-center border-s border-border text-muted-foreground hover:text-foreground transition ${canScrollEnd ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+                    aria-label={text('تمرير لليسار', 'Scroll forward')}
+                    tabIndex={canScrollEnd ? 0 : -1}
+                  >
+                    {lang === 'ar' ? <ChevronLeft size={15} /> : <ChevronRight size={15} />}
+                  </button>
                 </div>
                 <div className="flex shrink-0 items-stretch border-s border-border">
                   <button
