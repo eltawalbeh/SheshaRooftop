@@ -85,18 +85,18 @@ export function Home() {
           alt={text(`${data.brand.ar} — ${data.tagline.ar}`, `${data.brand.en} — ${data.tagline.en}`)}
           className="absolute inset-0 h-full w-full object-cover opacity-60 hidden md:block"
         />
-        {/* Mobile background: video > heroImageMobile > heroImage */}
-        {data.heroVideoBg ? (
+        {/* Mobile background: image always present as fallback, video layered on top */}
+        <img
+          src={data.heroImageMobile || data.heroImage}
+          alt={text(`${data.brand.ar} — ${data.tagline.ar}`, `${data.brand.en} — ${data.tagline.en}`)}
+          className="absolute inset-0 h-full w-full object-cover opacity-60 md:hidden"
+        />
+        {data.heroVideoBg && (
           <video
             key={data.heroVideoBg}
             src={data.heroVideoBg}
             autoPlay muted loop playsInline
-            className="absolute inset-0 h-full w-full object-cover opacity-60 md:hidden"
-          />
-        ) : (
-          <img
-            src={data.heroImageMobile || data.heroImage}
-            alt={text(`${data.brand.ar} — ${data.tagline.ar}`, `${data.brand.en} — ${data.tagline.en}`)}
+            poster={data.heroImageMobile || data.heroImage}
             className="absolute inset-0 h-full w-full object-cover opacity-60 md:hidden"
           />
         )}
