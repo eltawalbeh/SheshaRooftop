@@ -48,15 +48,25 @@ export function SiteHeader() {
     </nav>
   );
 
+  const mobileTransparent = isHomePage && !scrolled && !open;
+
   return (
-    <header className={`sticky top-0 z-50 border-b transition-colors duration-300 ${
-      isHomePage && !scrolled && !open
-        ? 'border-transparent bg-transparent backdrop-blur-none md:border-border md:bg-background/90 md:backdrop-blur-xl'
-        : 'border-border bg-background/90 backdrop-blur-xl'
-    }`}>
+    <header
+      className={`sticky top-0 z-50 border-b transition-all duration-300 md:border-border md:bg-background/90 md:backdrop-blur-xl ${
+        mobileTransparent ? 'border-transparent' : 'border-border bg-background/90 backdrop-blur-xl'
+      }`}
+      style={mobileTransparent ? { background: 'transparent' } : undefined}
+    >
       <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between px-4 md:px-8">
         <Link to="/" className="flex items-center">
-          <ThemeLogo height={44} />
+          {/* White logo on mobile when transparent */}
+          <span className={mobileTransparent ? 'md:hidden' : 'hidden'}>
+            <ThemeLogo height={44} forceWhite />
+          </span>
+          {/* Normal logo on desktop, or on mobile once scrolled */}
+          <span className={mobileTransparent ? 'hidden md:flex' : 'flex'}>
+            <ThemeLogo height={44} />
+          </span>
         </Link>
 
         <div className="hidden items-center gap-3 md:flex">
@@ -73,13 +83,17 @@ export function SiteHeader() {
           {isMenuPage && (
             <button
               onClick={() => window.dispatchEvent(new CustomEvent('menu-search-open'))}
-              className={`p-1 transition-colors ${isHomePage && !scrolled && !open ? 'text-white' : 'text-foreground'}`}
+              className={`p-1 transition-colors ${mobileTransparent ? 'text-white' : 'text-foreground'}`}
               aria-label={text('بحث في القائمة', 'Search menu')}
             >
               <Search size={20} />
             </button>
           )}
-          <button onClick={() => setOpen((v) => !v)} className={`p-1 transition-colors ${isHomePage && !scrolled && !open ? 'text-white' : 'text-foreground'}`} aria-label="Toggle menu">
+          <button
+            onClick={() => setOpen((v) => !v)}
+            className={`p-1 transition-colors ${mobileTransparent ? 'text-white' : 'text-foreground'}`}
+            aria-label="Toggle menu"
+          >
             {open ? <X size={24} /> : <MenuIcon size={24} />}
           </button>
         </div>

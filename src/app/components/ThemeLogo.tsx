@@ -9,9 +9,10 @@ const LOGO_H = 414;
 interface ThemeLogoProps {
   height: number;
   className?: string;
+  forceWhite?: boolean;
 }
 
-export function ThemeLogo({ height, className }: ThemeLogoProps) {
+export function ThemeLogo({ height, className, forceWhite }: ThemeLogoProps) {
   const [theme, setTheme] = useState<SiteTheme>(loadTheme);
 
   useEffect(() => {
@@ -23,8 +24,9 @@ export function ThemeLogo({ height, className }: ThemeLogoProps) {
   const scale = height / LOGO_H;
   const width = LOGO_W * scale;
 
-  // For brand theme override the CSS variable so SVG paths render olive
-  const fillColor = theme === 'brand' ? '#6B6F5B' : undefined;
+  const emblem = forceWhite ? 'W' : theme === 'dark' ? 'W' : 'B';
+  // For brand theme override the CSS variable so SVG paths render olive (unless forced white)
+  const fillColor = !forceWhite && theme === 'brand' ? '#6B6F5B' : forceWhite ? 'white' : undefined;
 
   return (
     <div
@@ -46,7 +48,7 @@ export function ThemeLogo({ height, className }: ThemeLogoProps) {
         <SheshaLogo
           type="Logo"
           logo="H"
-          emblem={theme === 'dark' ? 'W' : 'B'}
+          emblem={emblem}
           className="relative w-full h-full"
         />
       </div>
