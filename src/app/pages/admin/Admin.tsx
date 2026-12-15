@@ -2,10 +2,29 @@ import { Link } from 'react-router';
 import { useState, useRef } from 'react';
 import {
   Plus, RotateCcw, Save, Trash2, Eye, PlusCircle,
-  Building2, UtensilsCrossed, LayoutDashboard, Upload, Link2, X, Leaf, Star
+  Building2, UtensilsCrossed, LayoutDashboard, Upload, Link2, X, Leaf, Star,
+  Search, Copy, Check, Info, ExternalLink
 } from 'lucide-react';
 import { RestaurantProvider, useRestaurant } from '../../context/RestaurantContext';
 import { defaultRestaurantData, type MenuCategory, type MenuItem, type RestaurantData } from '../../data/restaurantData';
+
+/* ─── SEO Config ─── */
+type SeoConfig = {
+  gtmId: string;
+  ga4Id: string;
+  metaPixelId: string;
+  snapPixelId: string;
+  tiktokPixelId: string;
+  seoTitle: string;
+  seoDescription: string;
+};
+
+const SEO_KEY = 'shesha_seo_config_v1';
+const defaultSeo: SeoConfig = { gtmId: '', ga4Id: '', metaPixelId: '', snapPixelId: '', tiktokPixelId: '', seoTitle: '', seoDescription: '' };
+
+function loadSeo(): SeoConfig {
+  try { const r = localStorage.getItem(SEO_KEY); return r ? { ...defaultSeo, ...JSON.parse(r) } : defaultSeo; } catch { return defaultSeo; }
+}
 
 /* ─── Entry ─── */
 export function Admin() {
@@ -16,7 +35,7 @@ export function Admin() {
   );
 }
 
-type Section = 'overview' | 'identity' | 'menu-public' | 'menu-add';
+type Section = 'overview' | 'identity' | 'menu-public' | 'menu-add' | 'seo';
 
 /* ─── Shell with sidebar ─── */
 function AdminShell() {
@@ -24,9 +43,11 @@ function AdminShell() {
   const [draft, setDraft] = useState<RestaurantData>(data);
   const [section, setSection] = useState<Section>('overview');
   const [saved, setSaved] = useState(false);
+  const [seo, setSeo] = useState<SeoConfig>(loadSeo);
 
   function commit() {
     saveData(draft);
+    localStorage.setItem(SEO_KEY, JSON.stringify(seo));
     setSaved(true);
     window.setTimeout(() => setSaved(false), 2000);
   }
@@ -34,10 +55,11 @@ function AdminShell() {
   const totalItems = draft.menu.reduce((sum, c) => sum + c.items.length, 0);
 
   const nav: { id: Section; label: string; icon: React.ReactNode }[] = [
-    { id: 'overview',    label: text('نظرة عامة', 'Overview'),       icon: <LayoutDashboard size={18} /> },
-    { id: 'identity',    label: text('هوية الموقع', 'Site Identity'), icon: <Building2 size={18} /> },
-    { id: 'menu-public', label: text('المنيو — عرض عام', 'Menu — Public View'), icon: <Eye size={18} /> },
-    { id: 'menu-add',    label: text('المنيو — إضافة صنف', 'Menu — Add Item'),  icon: <PlusCircle size={18} /> },
+    { id: 'overview',    label: text('نظرة عامة', 'Overview'),              icon: <LayoutDashboard size={18} /> },
+    { id: 'identity',    label: text('هوية الموقع', 'Site Identity'),       icon: <Building2 size={18} /> },
+    { id: 'menu-public', label: text('المنيو — عرض عام', 'Menu — Public'), icon: <Eye size={18} /> },
+    { id: 'menu-add',    label: text('المنيو — إضافة صنف', 'Add Item'),    icon: <PlusCircle size={18} /> },
+    { id: 'seo',         label: text('SEO والتتبع', 'SEO & Tracking'),      icon: <Search size={18} /> },
   ];
 
   return (
@@ -142,6 +164,9 @@ function AdminShell() {
           )}
           {section === 'menu-add' && (
             <MenuAddSection draft={draft} setDraft={setDraft} text={text} lang={lang} />
+          )}
+          {section === 'seo' && (
+            <SeoSection seo={seo} setSeo={setSeo} data={draft} text={text} />
           )}
         </main>
       </div>
@@ -650,6 +675,316 @@ function MenuAddSection({
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/* ─── SEO & Tracking ─── */
+function SeoSection({ seo, setSeo, data, text }: {
+  seo: SeoConfig;
+  setSeo: (s: SeoConfig) => void;
+  data: RestaurantData;
+  text: (ar: string, en: string) => string;
+}) {
+  const [copied, setCopied] = useState<string | null>(null);
+
+  function copy(key: string, value: string) {
+    navigator.clipboard.writeText(value).then(() => {
+      setCopied(key);
+      setTimeout(() => setCopied(null), 2000);
+    });
+  }
+
+  function CopyBtn({ id, value }: { id: string; value: string }) {
+    const done = copied === id;
+    return (
+      <button
+        onClick={() => copy(id, value)}
+        disabled={!value.trim()}
+        className={`inline-flex items-center gap-1.5 border px-3 py-1.5 text-xs font-bold transition disabled:opacity-30 ${done ? 'border-emerald-500 text-emerald-400' : 'border-white/20 text-neutral-400 hover:text-white hover:border-white/40'}`}
+      >
+        {done ? <><Check size={12} /> {text('تم النسخ', 'Copied')}</> : <><Copy size={12} /> {text('نسخ', 'Copy')}</>}
+      </button>
+    );
+  }
+
+  /* ── Script generators ── */
+  const startHead = (() => {
+    const parts: string[] = [];
+    if (seo.gtmId.trim()) parts.push(
+`<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','${seo.gtmId.trim()}');</script>
+<!-- End Google Tag Manager -->`);
+    if (seo.ga4Id.trim()) parts.push(
+`<!-- Google Analytics 4 -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=${seo.ga4Id.trim()}"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', '${seo.ga4Id.trim()}');
+</script>
+<!-- End Google Analytics 4 -->`);
+    return parts.join('\n\n');
+  })();
+
+  const endHead = (() => {
+    const parts: string[] = [];
+    if (seo.metaPixelId.trim()) parts.push(
+`<!-- Meta Pixel -->
+<script>
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window,document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init','${seo.metaPixelId.trim()}');
+fbq('track','PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none"
+src="https://www.facebook.com/tr?id=${seo.metaPixelId.trim()}&ev=PageView&noscript=1"/></noscript>
+<!-- End Meta Pixel -->`);
+    if (seo.snapPixelId.trim()) parts.push(
+`<!-- Snapchat Pixel -->
+<script type='text/javascript'>
+(function(e,t,n){if(e.snaptr)return;var a=e.snaptr=function(){a.handleRequest?
+a.handleRequest.apply(a,arguments):a.queue.push(arguments)};
+a.queue=[];var s='script';r=t.createElement(s);r.async=!0;
+r.src=n;var u=t.getElementsByTagName(s)[0];
+u.parentNode.insertBefore(r,u);})(window,document,
+'https://sc-static.net/scevent.min.js');
+snaptr('init','${seo.snapPixelId.trim()}',{'user_email':'__INSERT_USER_EMAIL__'});
+snaptr('track','PAGE_VIEW');
+</script>
+<!-- End Snapchat Pixel -->`);
+    if (seo.tiktokPixelId.trim()) parts.push(
+`<!-- TikTok Pixel -->
+<script>
+!function(w,d,t){w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];
+ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie"],
+ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};
+for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);
+ttq.instance=function(t){for(var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e};
+ttq.load=function(e,n){var i="https://analytics.tiktok.com/i18n/pixel/events.js";
+ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=i,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};
+var o=document.createElement("script");o.type="text/javascript",o.async=!0,o.src=i+"?sdkid="+e+"&lib="+t;
+var a=document.getElementsByTagName("script")[0];a.parentNode.insertBefore(o,a)};
+ttq.load('${seo.tiktokPixelId.trim()}');ttq.page();}(window,document,'ttq');
+</script>
+<!-- End TikTok Pixel -->`);
+
+    /* JSON-LD structured data */
+    const jsonLd = {
+      "@context": "https://schema.org",
+      "@type": "Restaurant",
+      "name": data.brand.en,
+      "alternateName": data.brand.ar,
+      "description": seo.seoDescription || data.heroSubtitle.en,
+      "url": typeof window !== 'undefined' ? window.location.origin : '',
+      "telephone": data.phone,
+      "email": data.email,
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": data.address.en,
+        "addressCountry": "JO"
+      },
+      "openingHours": data.hours.en,
+      "servesCuisine": ["Lebanese", "Middle Eastern", "Levantine"],
+      "priceRange": "$$",
+      "sameAs": [data.instagram],
+    };
+    parts.push(
+`<!-- Structured Data (JSON-LD) -->
+<script type="application/ld+json">
+${JSON.stringify(jsonLd, null, 2)}
+</script>`);
+    return parts.join('\n\n');
+  })();
+
+  const startBody = seo.gtmId.trim()
+    ? `<!-- Google Tag Manager (noscript) -->\n<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${seo.gtmId.trim()}"\nheight="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>\n<!-- End Google Tag Manager (noscript) -->`
+    : '';
+
+  const fields = [
+    { id: 'head-start', label: 'Start of <head>', sublabel: text('GTM + GA4', 'GTM + GA4'), value: startHead },
+    { id: 'head-end',   label: 'End of <head>',   sublabel: text('Meta Pixel + Snap + TikTok + JSON-LD', 'Meta Pixel + Snap + TikTok + JSON-LD'), value: endHead },
+    { id: 'body-start', label: 'Start of <body>', sublabel: text('GTM noscript', 'GTM noscript'), value: startBody },
+    { id: 'body-end',   label: 'End of <body>',   sublabel: text('(فارغ حالياً)', '(empty for now)'), value: '' },
+  ];
+
+  const checklist = [
+    { done: Boolean(seo.seoTitle), label: text('عنوان الصفحة (SEO Title)', 'Page title (SEO Title)') },
+    { done: Boolean(seo.seoDescription), label: text('وصف الصفحة (Meta Description)', 'Meta description') },
+    { done: Boolean(seo.gtmId || seo.ga4Id), label: text('Google Analytics / GTM', 'Google Analytics / GTM') },
+    { done: Boolean(seo.metaPixelId), label: text('Meta Pixel', 'Meta Pixel') },
+    { done: true, label: text('البيانات المنظمة JSON-LD (تلقائي)', 'Structured data JSON-LD (auto)') },
+    { done: Boolean(data.address.en), label: text('عنوان المطعم محدد', 'Restaurant address set') },
+    { done: Boolean(data.phone), label: text('رقم الهاتف محدد', 'Phone number set') },
+    { done: Boolean(data.instagram), label: text('Instagram محدد', 'Instagram set') },
+  ];
+
+  return (
+    <div className="grid gap-6">
+
+      {/* Instructions banner */}
+      <div className="flex gap-3 border border-white/10 bg-[#141414] p-4">
+        <Info size={18} className="shrink-0 text-neutral-500 mt-0.5" />
+        <div className="text-sm text-neutral-400 leading-6">
+          {text(
+            'بعد إدخال الـ IDs، انسخ كل كود وحطه في Figma Make ← Settings ← General ← Custom Code في الحقل المناسب.',
+            'After entering your IDs, copy each snippet and paste it into Figma Make → Settings → General → Custom Code in the matching field.'
+          )}
+          <a
+            href="https://help.figma.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ms-2 inline-flex items-center gap-1 text-white underline hover:no-underline"
+          >
+            {text('كيف؟', 'How?')} <ExternalLink size={12} />
+          </a>
+        </div>
+      </div>
+
+      {/* SEO Checklist */}
+      <Card title={text('قائمة التحقق — SEO', 'SEO Checklist')}>
+        <div className="grid gap-2">
+          {checklist.map((item, i) => (
+            <div key={i} className="flex items-center gap-3 text-sm">
+              <span className={`flex h-5 w-5 shrink-0 items-center justify-center border text-[10px] font-black ${item.done ? 'border-emerald-500 bg-emerald-950 text-emerald-400' : 'border-white/10 text-neutral-600'}`}>
+                {item.done ? '✓' : '○'}
+              </span>
+              <span className={item.done ? 'text-neutral-300' : 'text-neutral-600'}>{item.label}</span>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      {/* SEO Basics */}
+      <Card title={text('معلومات SEO الأساسية', 'Basic SEO Info')}>
+        <div className="grid gap-4">
+          <div>
+            <label className="mb-1.5 block text-sm font-bold text-neutral-400">
+              {text('عنوان الصفحة (SEO Title)', 'SEO Title')}
+              <span className="ms-2 font-normal text-neutral-600">({seo.seoTitle.length}/60)</span>
+            </label>
+            <input
+              value={seo.seoTitle}
+              onChange={(e) => setSeo({ ...seo, seoTitle: e.target.value })}
+              maxLength={60}
+              placeholder="Shesha Rooftop - شيشة روف توب | إربد"
+              className="h-11 w-full border border-white/10 bg-[#1c1c1c] px-3 text-white outline-none focus:border-white/30 transition"
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-sm font-bold text-neutral-400">
+              {text('وصف الصفحة (Meta Description)', 'Meta Description')}
+              <span className="ms-2 font-normal text-neutral-600">({seo.seoDescription.length}/155)</span>
+            </label>
+            <textarea
+              value={seo.seoDescription}
+              onChange={(e) => setSeo({ ...seo, seoDescription: e.target.value })}
+              maxLength={155}
+              rows={3}
+              placeholder={text('مطعم شيشة روف توب في إربد — شيشة، مشاوي، مازة وأجواء روف توب مميزة على شارع فوزي الملقي.', 'Shesha Rooftop in Irbid — shisha, grills, mezze and unique rooftop vibes on Fawzi Al-Mulki St.')}
+              className="w-full border border-white/10 bg-[#1c1c1c] px-3 py-2 text-white outline-none focus:border-white/30 transition"
+            />
+            <p className="mt-1 text-xs text-neutral-600">{text('هاد بتحطه في Figma Make ← Settings ← General ← Meta description', 'Add this to Figma Make → Settings → General → Meta description')}</p>
+          </div>
+        </div>
+      </Card>
+
+      {/* Tracking IDs */}
+      <Card title={text('معرّفات التتبع', 'Tracking IDs')}>
+        <div className="grid gap-4 md:grid-cols-2">
+          <TrackingField
+            label="Google Tag Manager"
+            hint="GTM-XXXXXXX"
+            value={seo.gtmId}
+            onChange={(v) => setSeo({ ...seo, gtmId: v })}
+            badge="Recommended"
+          />
+          <TrackingField
+            label="Google Analytics 4"
+            hint="G-XXXXXXXXXX"
+            value={seo.ga4Id}
+            onChange={(v) => setSeo({ ...seo, ga4Id: v })}
+            badge={seo.gtmId ? text('اختياري مع GTM', 'Optional with GTM') : ''}
+          />
+          <TrackingField
+            label="Meta Pixel"
+            hint="XXXXXXXXXXXXXXX"
+            value={seo.metaPixelId}
+            onChange={(v) => setSeo({ ...seo, metaPixelId: v })}
+          />
+          <TrackingField
+            label="Snapchat Pixel"
+            hint="xxxxxxxx-xxxx-xxxx-xxxx"
+            value={seo.snapPixelId}
+            onChange={(v) => setSeo({ ...seo, snapPixelId: v })}
+          />
+          <TrackingField
+            label="TikTok Pixel"
+            hint="CXXXXXXXXXXXXXXXXX"
+            value={seo.tiktokPixelId}
+            onChange={(v) => setSeo({ ...seo, tiktokPixelId: v })}
+          />
+        </div>
+      </Card>
+
+      {/* Generated scripts */}
+      <Card title={text('الأكواد الجاهزة — انسخها في Figma Make', 'Ready Scripts — Paste into Figma Make')}>
+        <div className="grid gap-5">
+          {fields.map((f) => (
+            <div key={f.id}>
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <div>
+                  <span className="font-mono text-sm font-bold text-white">{f.label}</span>
+                  <span className="ms-2 text-xs text-neutral-600">{f.sublabel}</span>
+                </div>
+                <CopyBtn id={f.id} value={f.value} />
+              </div>
+              <pre className={`min-h-12 overflow-x-auto whitespace-pre-wrap break-all border border-white/10 bg-[#0a0a0a] p-3 font-mono text-[11px] leading-5 ${f.value ? 'text-neutral-300' : 'text-neutral-700 italic'}`}>
+                {f.value || text('(فارغ — لا يوجد كود لهذا الحقل)', '(empty — no code for this field)')}
+              </pre>
+            </div>
+          ))}
+
+          <div className="flex gap-3 border border-white/10 bg-[#0d0d0d] p-4 text-sm text-neutral-500">
+            <span className="text-lg leading-none">↗</span>
+            <span>
+              {text(
+                'افتح Figma Make ← Settings ← General ← Custom Code، وانسخ كل كود في حقله الصح.',
+                'Open Figma Make → Settings → General → Custom Code, then paste each snippet into the matching field.'
+              )}
+            </span>
+          </div>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function TrackingField({ label, hint, value, onChange, badge }: {
+  label: string; hint: string; value: string; onChange: (v: string) => void; badge?: string;
+}) {
+  return (
+    <div>
+      <div className="mb-1.5 flex items-center gap-2">
+        <span className="text-sm font-bold text-neutral-400">{label}</span>
+        {badge && <span className="border border-white/10 px-1.5 py-0.5 text-[10px] font-bold text-neutral-600">{badge}</span>}
+      </div>
+      <input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={hint}
+        className="h-10 w-full border border-white/10 bg-[#1c1c1c] px-3 font-mono text-sm text-white outline-none placeholder:text-neutral-700 focus:border-white/30 transition"
+      />
     </div>
   );
 }
