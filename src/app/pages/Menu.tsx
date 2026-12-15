@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { LayoutGrid, List, Search, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, LayoutGrid, List, Search, X } from 'lucide-react';
 import { MenuCard } from '../components/MenuCard';
 import { useRestaurant } from '../context/RestaurantContext';
 import { SeoHead } from '../components/SeoHead';
@@ -16,6 +16,34 @@ export function Menu() {
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [viewMode, setViewMode] = useState<'card' | 'list'>('card');
+  const [canScrollStart, setCanScrollStart] = useState(false);
+  const [canScrollEnd, setCanScrollEnd] = useState(false);
+  const navScrollRef = useRef<HTMLDivElement>(null);
+
+  function updateScrollIndicators() {
+    const el = navScrollRef.current;
+    if (!el) return;
+    setCanScrollStart(el.scrollLeft !== 0);
+    setCanScrollEnd(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+  }
+
+  useEffect(() => {
+    updateScrollIndicators();
+    const el = navScrollRef.current;
+    if (!el) return;
+    el.addEventListener('scroll', updateScrollIndicators, { passive: true });
+    const ro = new ResizeObserver(updateScrollIndicators);
+    ro.observe(el);
+    return () => { el.removeEventListener('scroll', updateScrollIndicators); ro.disconnect(); };
+  }, [data.menu]);
+
+  function scrollNav(dir: 'start' | 'end') {
+    const el = navScrollRef.current;
+    if (!el) return;
+    const amount = el.clientWidth * 0.6;
+    // In RTL the logical scroll direction is inverted in some browsers
+    el.scrollBy({ left: dir === 'end' ? amount : -amount, behavior: 'smooth' });
+  }
 
   // When the page loads with a hash in the URL, scroll to that section
   useEffect(() => {
@@ -134,24 +162,62 @@ export function Menu() {
               </div>
             ) : (
               <>
-                <div className="flex flex-1 gap-0 overflow-x-auto scrollbar-none mx-[0px] my-[10px]">
-                  {data.menu.map((category) => (
-                    <button
-                      key={category.id}
-                      onClick={() => {
-                        setActive(category.id);
-                        navigate(`/menu#${category.id}`, { replace: true });
-                        document.getElementById(category.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                      }}
-                      className={`shrink-0 whitespace-nowrap px-4 py-3 text-sm font-bold border-b-2 transition ${
-                        active === category.id
-                          ? 'border-foreground text-foreground'
-                          : 'border-transparent text-muted-foreground hover:text-foreground'
-                      }`}
-                    >
-                      {text(category.title.ar, category.title.en)}
-                    </button>
-                  ))}
+                <div className="relative flex flex-1 min-w-0 my-[10px]">
+                  {/* Start fade + arrow */}
+                  {canScrollStart && (
+                    <>
+                      <div
+                        className="pointer-events-none absolute start-0 top-0 bottom-0 w-10 z-10"
+                        style={{ background: lang === 'ar' ? 'linear-gradient(to left, transparent, var(--color-background))' : 'linear-gradient(to right, transparent, var(--color-background))' }}
+                      />
+                      <button
+                        onClick={() => scrollNav('start')}
+                        className="absolute start-0 top-1/2 -translate-y-1/2 z-20 flex h-7 w-7 items-center justify-center text-muted-foreground hover:text-foreground transition"
+                        aria-label={text('تمرير لليمين', 'Scroll left')}
+                      >
+                        {lang === 'ar' ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+                      </button>
+                    </>
+                  )}
+                  <div
+                    ref={navScrollRef}
+                    className="flex flex-1 gap-0 overflow-x-auto scrollbar-none"
+                  >
+                    {data.menu.map((category) => (
+                      <button
+                        key={category.id}
+                        onClick={(e) => {
+                          setActive(category.id);
+                          navigate(`/menu#${category.id}`, { replace: true });
+                          document.getElementById(category.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                          (e.currentTarget as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+                        }}
+                        className={`shrink-0 whitespace-nowrap px-4 py-3 text-sm font-bold border-b-2 transition ${
+                          active === category.id
+                            ? 'border-foreground text-foreground'
+                            : 'border-transparent text-muted-foreground hover:text-foreground'
+                        }`}
+                      >
+                        {text(category.title.ar, category.title.en)}
+                      </button>
+                    ))}
+                  </div>
+                  {/* End fade + arrow */}
+                  {canScrollEnd && (
+                    <>
+                      <div
+                        className="pointer-events-none absolute end-0 top-0 bottom-0 w-10 z-10"
+                        style={{ background: lang === 'ar' ? 'linear-gradient(to right, transparent, var(--color-background))' : 'linear-gradient(to left, transparent, var(--color-background))' }}
+                      />
+                      <button
+                        onClick={() => scrollNav('end')}
+                        className="absolute end-0 top-1/2 -translate-y-1/2 z-20 flex h-7 w-7 items-center justify-center text-muted-foreground hover:text-foreground transition"
+                        aria-label={text('تمرير لليسار', 'Scroll right')}
+                      >
+                        {lang === 'ar' ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+                      </button>
+                    </>
+                  )}
                 </div>
                 <div className="flex shrink-0 items-stretch border-s border-border">
                   <button
