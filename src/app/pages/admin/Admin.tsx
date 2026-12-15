@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import {
   Plus, RotateCcw, Save, Trash2, Eye, PlusCircle,
   Building2, UtensilsCrossed, LayoutDashboard, Upload, Link2, X, Leaf, Star,
@@ -44,6 +44,12 @@ function AdminShell() {
   const [section, setSection] = useState<Section>('overview');
   const [saved, setSaved] = useState(false);
   const [seo, setSeo] = useState<SeoConfig>(loadSeo);
+
+  useEffect(() => {
+    const handler = (e: Event) => setSection((e as CustomEvent).detail as Section);
+    document.addEventListener('admin-nav', handler);
+    return () => document.removeEventListener('admin-nav', handler);
+  }, []);
 
   function commit() {
     saveData(draft);
@@ -183,6 +189,9 @@ function OverviewSection({
   text: (ar: string, en: string) => string;
   onReset: () => void;
 }) {
+  const seo: SeoConfig = loadSeo();
+  const ga4Id = seo.gtmId || seo.ga4Id;
+
   return (
     <div className="grid gap-6">
       <div className="grid gap-4 sm:grid-cols-3">
@@ -190,6 +199,85 @@ function OverviewSection({
         <Metric label={text('الأصناف', 'Items')} value={String(totalItems)} />
         <Metric label={text('الفرع', 'Branch')} value={text('فرع واحد', 'Single')} />
       </div>
+
+      {/* Traffic card */}
+      <section className="border border-white/10 bg-[#141414] p-5">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 className="text-lg font-black text-white">{text('الزوار الحاليون', 'Live Traffic')}</h2>
+          {ga4Id && (
+            <a
+              href="https://analytics.google.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 border border-white/10 px-3 py-1.5 text-xs font-bold text-neutral-400 hover:text-white hover:border-white/30 transition"
+            >
+              <ExternalLink size={12} /> {text('فتح GA4', 'Open GA4')}
+            </a>
+          )}
+        </div>
+
+        {ga4Id ? (
+          <div className="grid gap-4 md:grid-cols-2">
+            {/* Placeholder real-time box */}
+            <div className="border border-white/10 bg-[#0a0a0a] p-4">
+              <p className="text-xs font-bold uppercase tracking-widest text-neutral-600">{text('الزوار الآن', 'Active now')}</p>
+              <div className="mt-3 flex items-end gap-3">
+                <span className="text-5xl font-black text-white">—</span>
+                <span className="mb-1 text-sm text-neutral-600">{text('يحتاج Google Analytics API', 'Requires GA API')}</span>
+              </div>
+              <p className="mt-3 text-xs leading-5 text-neutral-600">
+                {text(
+                  'لعرض الأرقام الحقيقية تحتاج ربط Google Analytics Data API من الباك إند.',
+                  'To show real numbers, connect the Google Analytics Data API from your backend.'
+                )}
+              </p>
+            </div>
+
+            {/* Quick link to GA4 real-time */}
+            <div className="flex flex-col justify-between border border-emerald-900/50 bg-emerald-950/30 p-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-widest text-emerald-600">{text('الحل السريع الآن', 'Quick fix now')}</p>
+                <p className="mt-2 text-sm leading-6 text-neutral-400">
+                  {text(
+                    'افتح Google Analytics وروح على Reports → Realtime عشان تشوف الزوار مباشرة.',
+                    'Open Google Analytics and go to Reports → Realtime to see live visitors.'
+                  )}
+                </p>
+              </div>
+              <a
+                href="https://analytics.google.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 inline-flex items-center gap-2 bg-white px-4 py-2 text-sm font-bold text-black hover:bg-neutral-200 transition w-fit"
+              >
+                <ExternalLink size={14} /> {text('فتح GA4 Realtime', 'Open GA4 Realtime')}
+              </a>
+            </div>
+          </div>
+        ) : (
+          /* No GA configured yet */
+          <div className="flex items-start gap-4 border border-white/5 bg-[#0a0a0a] p-4">
+            <div className="grid h-10 w-10 shrink-0 place-items-center border border-white/10 text-neutral-600">
+              <Search size={18} />
+            </div>
+            <div>
+              <p className="font-bold text-white">{text('لم يتم ربط Google Analytics بعد', 'Google Analytics not connected yet')}</p>
+              <p className="mt-1 text-sm leading-6 text-neutral-500">
+                {text(
+                  'روح على تاب SEO والتتبع، أضف Google Tag Manager ID أو GA4 ID، وبعدين احفظ واتبع التعليمات عشان تشوف الترافيك هون.',
+                  'Go to the SEO & Tracking tab, add your Google Tag Manager ID or GA4 ID, then save and follow the instructions to see traffic here.'
+                )}
+              </p>
+              <button
+                className="mt-3 inline-flex items-center gap-1.5 border border-white/10 px-3 py-1.5 text-xs font-bold text-neutral-400 hover:text-white transition"
+                onClick={() => document.dispatchEvent(new CustomEvent('admin-nav', { detail: 'seo' }))}
+              >
+                {text('الذهاب إلى SEO & Tracking ←', '← Go to SEO & Tracking')}
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
 
       <Card title={text('معلومات سريعة', 'Quick Info')}>
         <div className="grid gap-2 text-sm">
