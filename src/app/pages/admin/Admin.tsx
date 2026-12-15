@@ -818,7 +818,7 @@ function MenuTableSection({ draft, setDraft, text, lang }: {
             <tbody>
               {filtered.length > 0
                 ? filtered.map(f => <TableRow key={f.item.id} {...f} />)
-                : <tr><td colSpan={7} className="px-4 py-10 text-center text-sm text-muted-foreground">{text(`لا نتائج لـ "${filter}"`, `No results for "${filter}"`)}</td></tr>
+                : <tr><td colSpan={8} className="px-4 py-10 text-center text-sm text-muted-foreground">{text(`لا نتائج لـ "${filter}"`, `No results for "${filter}"`)}</td></tr>
               }
             </tbody>
           </table>

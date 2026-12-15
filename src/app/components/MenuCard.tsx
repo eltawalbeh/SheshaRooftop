@@ -47,7 +47,7 @@ export function MenuCard({ item, variant = 'card' }: MenuCardProps) {
                 style={{ color: palette(item.id).text }}
                 aria-hidden="true"
               >
-                {(item.name.ar || item.name.en)[0]}
+                {(item.name.ar || item.name.en || '?')[0]}
               </span>
             </div>
           )}
@@ -78,7 +78,7 @@ export function MenuCard({ item, variant = 'card' }: MenuCardProps) {
             )}
           </div>
           <span className="shrink-0 border border-border px-3 py-1 text-sm font-black text-foreground whitespace-nowrap">
-            {item.price.toLocaleString(lang === 'ar' ? 'ar-JO' : 'en-US')} {text('د.أ', 'JOD')}
+            {(item.price ?? 0).toLocaleString(lang === 'ar' ? 'ar-JO' : 'en-US')} {text('د.أ', 'JOD')}
           </span>
         </div>
       </article>
@@ -171,7 +171,7 @@ export function MenuCard({ item, variant = 'card' }: MenuCardProps) {
             {text(item.name.ar, item.name.en)}
           </h3>
           <span className="shrink-0 border border-border px-3 py-1 text-sm font-black text-foreground">
-            {item.price.toLocaleString(lang === 'ar' ? 'ar-JO' : 'en-US')} {text('د.أ', 'JOD')}
+            {(item.price ?? 0).toLocaleString(lang === 'ar' ? 'ar-JO' : 'en-US')} {text('د.أ', 'JOD')}
           </span>
         </div>
 
