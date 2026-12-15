@@ -165,25 +165,25 @@ export function MenuCard({ item, variant = 'card' }: MenuCardProps) {
       </div>
 
       {/* Content */}
-      <div className="p-3 md:p-5">
-        <div className="mb-2 flex items-start justify-between gap-2">
-          <h3 className="text-sm md:text-lg font-black leading-snug text-foreground">
+      <div className="p-3 md:p-4">
+        <div className="mb-1.5 flex items-start justify-between gap-2">
+          <h3 className="text-sm md:text-base font-black leading-snug text-foreground">
             {text(item.name.ar, item.name.en)}
           </h3>
-          <span className="shrink-0 border border-border px-2 py-0.5 text-xs md:px-3 md:py-1 md:text-sm font-black text-foreground">
+          <span className="shrink-0 border border-border px-2 py-0.5 text-xs font-black text-foreground">
             {(item.price ?? 0).toLocaleString(lang === 'ar' ? 'ar-JO' : 'en-US')} {text('د.أ', 'JOD')}
           </span>
         </div>
 
         {(item.description.ar || item.description.en) && (
-          <p className="text-sm leading-6 text-muted-foreground line-clamp-3">
+          <p className="text-xs md:text-sm leading-5 text-muted-foreground line-clamp-2">
             {text(item.description.ar, item.description.en)}
           </p>
         )}
 
         {item.vegetarian && (
-          <div className="mt-4 inline-flex items-center gap-1.5 border border-emerald-800 bg-emerald-950/50 px-3 py-1 text-xs font-bold text-emerald-400">
-            <Leaf size={12} /> {text('نباتي', 'Vegetarian')}
+          <div className="mt-2 inline-flex items-center gap-1 border border-emerald-800 bg-emerald-950/50 px-2 py-0.5 text-[10px] font-bold text-emerald-400">
+            <Leaf size={10} /> {text('نباتي', 'Vegetarian')}
           </div>
         )}
       </div>

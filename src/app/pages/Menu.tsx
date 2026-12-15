@@ -15,7 +15,9 @@ export function Menu() {
   const [active, setActive] = useState(hashId || (data.menu[0]?.id ?? ''));
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
-  const [viewMode, setViewMode] = useState<'card' | 'list'>('card');
+  const [viewMode, setViewMode] = useState<'card' | 'list'>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 768 ? 'list' : 'card'
+  );
   const [canScrollStart, setCanScrollStart] = useState(false);
   const [canScrollEnd, setCanScrollEnd] = useState(false);
   const navScrollRef = useRef<HTMLDivElement>(null);
