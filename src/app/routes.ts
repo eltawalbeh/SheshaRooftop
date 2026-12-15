@@ -1,11 +1,17 @@
 import { createBrowserRouter } from 'react-router';
+import { lazy, Suspense, createElement } from 'react';
 import { Root } from './pages/Root';
 import { Home } from './pages/Home';
 import { Menu } from './pages/Menu';
 import { About } from './pages/About';
 import { Contact } from './pages/Contact';
-import { Admin } from './pages/admin/Admin';
 import { NotFound } from './pages/NotFound';
+
+const Admin = lazy(() => import('./pages/admin/Admin').then((m) => ({ default: m.Admin })));
+
+function AdminWithSuspense() {
+  return createElement(Suspense, { fallback: null }, createElement(Admin));
+}
 
 export const router = createBrowserRouter([
   {
@@ -19,5 +25,5 @@ export const router = createBrowserRouter([
       { path: '*', Component: NotFound },
     ],
   },
-  { path: '/admin', Component: Admin },
+  { path: '/admin', Component: AdminWithSuspense },
 ]);
