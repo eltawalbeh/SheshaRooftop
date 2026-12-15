@@ -1,6 +1,10 @@
+import { createClient } from '@supabase/supabase-js';
 import { dbGet, dbSet } from './supabase-db';
 import { projectId, publicAnonKey } from '../../../utils/supabase/info';
 import type { RestaurantData } from '../data/restaurantData';
+
+const _supabase = createClient(`https://${projectId}.supabase.co`, publicAnonKey);
+const MEDIA_BUCKET = 'make-e50763da-hero-media';
 
 // ── Keys in kv_store ──────────────────────────────────────────────────────
 const DATA_KEY  = 'restaurant:data';
@@ -89,22 +93,20 @@ export async function uploadMediaFile(
   file: File,
 ): Promise<{ url: string } | { error: string }> {
   try {
-    const formData = new FormData();
-    formData.append('file', file);
-    const res = await fetch(
-      `https://${projectId}.supabase.co/functions/v1/make-server-cf64f9a2/admin/upload-media`,
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${publicAnonKey}`,
-          'X-Admin-Token': getAdminToken(),
-        },
-        body: formData,
-      },
-    );
-    const json = await res.json();
-    if (!res.ok) return { error: json.error || `Upload failed (${res.status})` };
-    return { url: json.url };
+    const ext = (file.name.split('.').pop() || 'bin').toLowerCase();
+    const path = `hero-${Date.now()}.${ext}`;
+
+    const { error: uploadError } = await _supabase.storage
+      .from(MEDIA_BUCKET)
+      .upload(path, file, { contentType: file.type, upsert: true });
+
+    if (uploadError) return { error: `Storage error: ${uploadError.message}` };
+
+    const { data: { publicUrl } } = _supabase.storage
+      .from(MEDIA_BUCKET)
+      .getPublicUrl(path);
+
+    return { url: publicUrl };
   } catch (e: any) {
     return { error: `Upload error: ${e?.message ?? String(e)}` };
   }
