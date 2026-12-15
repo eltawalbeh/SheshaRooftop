@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import logo from '../../../imports/image-5.png';
 import { useState, useRef, useEffect } from 'react';
 import {
   Plus, RotateCcw, Save, Trash2, Eye, PlusCircle,
@@ -74,13 +75,8 @@ function AdminShell() {
       {/* ── Sidebar ── */}
       <aside className="hidden w-64 shrink-0 flex-col border-e border-white/10 bg-[#0d0d0d] md:flex">
         <div className="border-b border-white/10 px-6 py-5">
-          <p
-            className="text-2xl leading-none text-white"
-            style={{ fontFamily: "'Scheherazade New', serif", fontWeight: 700 }}
-          >
-            {text(draft.brand.ar, draft.brand.en)}
-          </p>
-          <p className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.2em] text-neutral-400">Admin Panel</p>
+          <img src={logo} alt="Shesha Restaurant & Café" className="h-[38px] w-auto object-contain" />
+          <p className="mt-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-neutral-400">Admin Panel</p>
         </div>
 
         <nav className="flex flex-col gap-1 p-3">
