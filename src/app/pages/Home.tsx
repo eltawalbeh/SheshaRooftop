@@ -78,7 +78,7 @@ export function Home() {
       />
 
       {/* Hero — always dark (image overlay), intentionally kept dark regardless of theme */}
-      <section className="relative min-h-screen md:min-h-[calc(100vh-76px)] overflow-hidden bg-black">
+      <section className="relative -mt-[76px] min-h-screen overflow-hidden bg-black">
         {/* Desktop background: always heroImage */}
         <img
           src={data.heroImage}
@@ -102,7 +102,7 @@ export function Home() {
           />
         )}
         <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/80" />
-        <div className="relative mx-auto flex min-h-screen md:min-h-[calc(100vh-76px)] max-w-7xl items-end px-4 pb-20 pt-24 md:px-8">
+        <div className="relative mx-auto flex min-h-screen max-w-7xl items-end px-4 pb-20 pt-[100px] md:px-8">
           <div className="max-w-3xl text-white">
             <p className="mb-5 inline-block border border-white/20 px-4 py-2 text-sm font-semibold backdrop-blur bg-white/5">
               {text(data.tagline.ar, data.tagline.en)}

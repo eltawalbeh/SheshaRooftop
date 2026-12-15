@@ -60,14 +60,10 @@ export function SiteHeader() {
     >
       <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between px-4 md:px-8">
         <Link to="/" className="flex items-center">
-          {/* White logo on mobile when transparent */}
-          <span className={mobileTransparent ? 'md:hidden' : 'hidden'}>
-            <ThemeLogo height={44} forceWhite />
-          </span>
-          {/* Normal logo on desktop, or on mobile once scrolled */}
-          <span className={mobileTransparent ? 'hidden md:flex' : 'flex'}>
-            <ThemeLogo height={44} />
-          </span>
+          {/* White logo — mobile only, when header is transparent */}
+          <ThemeLogo height={44} forceWhite className={mobileTransparent ? 'md:!hidden' : 'hidden'} />
+          {/* Theme logo — desktop always, mobile once scrolled */}
+          <ThemeLogo height={44} className={mobileTransparent ? 'hidden md:!block' : 'block'} />
         </Link>
 
         <div className="hidden items-center gap-3 md:flex">
