@@ -1,9 +1,6 @@
-import { createClient } from '@supabase/supabase-js';
-import { dbGet, dbSet } from './supabase-db';
-import { projectId, publicAnonKey } from '../../../utils/supabase/info';
+import { dbGet, dbSet, supabase } from './supabase-db';
 import type { RestaurantData } from '../data/restaurantData';
 
-const _supabase = createClient(`https://${projectId}.supabase.co`, publicAnonKey);
 const MEDIA_BUCKET = 'make-e50763da-hero-media';
 
 // ── Keys in kv_store ──────────────────────────────────────────────────────
@@ -96,13 +93,13 @@ export async function uploadMediaFile(
     const ext = (file.name.split('.').pop() || 'bin').toLowerCase();
     const path = `hero-${Date.now()}.${ext}`;
 
-    const { error: uploadError } = await _supabase.storage
+    const { error: uploadError } = await supabase.storage
       .from(MEDIA_BUCKET)
       .upload(path, file, { contentType: file.type, upsert: true });
 
     if (uploadError) return { error: `Storage error: ${uploadError.message}` };
 
-    const { data: { publicUrl } } = _supabase.storage
+    const { data: { publicUrl } } = supabase.storage
       .from(MEDIA_BUCKET)
       .getPublicUrl(path);
 

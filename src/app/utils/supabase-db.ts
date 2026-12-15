@@ -3,7 +3,7 @@ import { projectId, publicAnonKey } from '../../../utils/supabase/info';
 
 const TABLE = 'kv_store_cf64f9a2';
 
-const supabase = createClient(
+export const supabase = createClient(
   `https://${projectId}.supabase.co`,
   publicAnonKey,
 );
